@@ -152,3 +152,11 @@ dl.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-siz
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}.who-l,.brand-t{display:none}.mic{width:64px;height:64px}}
 .logo-img{height:38px;max-width:150px;object-fit:contain}
 [hidden]{display:none!important}
+
+body.locked>header,body.locked>main,body.locked>.foot,body.locked #mic,body.locked #vp{display:none!important}
+#login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--pri) 14%,var(--bg)),var(--bg) 60%)}
+.login-card{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 30px;text-align:center;box-shadow:0 24px 60px -24px rgba(50,40,30,.35);display:grid;gap:12px}
+.login-card h1{font-size:28px;margin:4px 0 0}.login-card p{margin:0}.login-card .f{text-align:left}
+.login-logo{width:84px;height:84px;object-fit:contain;margin:0 auto}
+.lg-err{color:#b4533a;min-height:20px;font-size:14px}
+#logoutBtn{margin-left:8px}

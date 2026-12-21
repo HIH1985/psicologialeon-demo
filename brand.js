@@ -14,6 +14,15 @@ window.BRAND = {
   logo: "brand/logo.png",
   iban: "",
   registro: "Reg. Mercantil de León, T. 1380, F. 64, H. LE-28309 · Centro sanitario 24-C22-0109",
+  // Acceso: usuario y contraseña (solo se guarda la huella SHA-256, no la contraseña).
+  acceso: {
+    secretaria: { id: 1, hash: "3033a3b72821fb5862e6248d169b89ecaee9d21eecfcaa46676e340bd94e73e8" },
+    anamaria: { id: 5, hash: "31c412194c03003f3880a8a69423b7d3b301c2e7c531102780aa0f21a828d4c6" },
+    esther: { id: 2, hash: "66ab65b240b73f0b9592d780ba8352dd60f1c3ca837185063446ee5eaa2fb2e2" },
+    maria: { id: 3, hash: "23d6f6f85e660aa4b318854141219c47c4201122d810b81acfb233db52c16636" },
+    raquel: { id: 4, hash: "11ca28296c4ddd5f951f40b06fd073fe8c7df78b633acd55cc5c3607211e3b08" },
+    sara: { id: 6, hash: "487468a814374aea0707b4faf705806430386b7ff534e83ec8d786b93a026a65" },
+  },
   equipo: [
     { id: 1, nombre: "Secretaría", apellidos: "", etiqueta: "Secretaría / Dirección", esp: "Agenda, cobros y facturación" },
     { id: 2, nombre: "Esther", apellidos: "Rodríguez Torres", etiqueta: "Esther Rodríguez", esp: "Adultos · Terapeuta EMDR · Trauma y apego", terapias: ["ADULTOS", "EMDR"], col: "M-40798", color: "#6E9E7E", bio: "Graduada en Psicología (UAM) y Máster en Psicología General Sanitaria. Psicoterapia integral con elementos cognitivo-conductuales y EMDR (niveles I y II). Formación en trauma, apego, disociación y trastorno por juego de azar." },

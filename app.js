@@ -236,6 +236,7 @@ const unbilled = psi => S.appts.filter(a => a.estado === "REALIZADA" && !a.invoi
 
 // ---------------------------------------------------------------- permisos (sesión simulada)
 let userId = 1;
+let AUTH = null; // usuario con sesión iniciada: su perfil queda fijo hasta "Salir"
 try { userId = Number(localStorage.getItem("pl-user")) || 1; } catch {}
 const me = () => staffById(userId) || S.staff[0];
 const isDir = u => u.rol === "direccion" || !!u.direccion;
@@ -591,7 +592,7 @@ const dotc = c => `<span class="dot" style="background:${esc(c)}"></span>`;
 function render() {
   const v = view(), u = me();
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", v === a.dataset.v || (a.dataset.v === "pacientes" && v.startsWith("paciente-"))));
-  $("#userSel").innerHTML = S.staff.map(s => `<option value="${s.id}" ${s.id === u.id ? "selected" : ""}>${esc(s.etiqueta)}${s.rol === "psicologo" ? " · Psicólogo/a" : ""}</option>`).join("");
+  $("#userSel").innerHTML = S.staff.filter(s => !AUTH || s.id === u.id).map(s => `<option value="${s.id}" ${s.id === u.id ? "selected" : ""}>${esc(s.etiqueta)}${s.rol === "psicologo" ? " · Psicólogo/a" : ""}</option>`).join("");
   $("#whoDot").style.background = u.color;
   $("#vpUser").innerHTML = `${dotc(u.color)}${esc(u.etiqueta)}`;
   const main = $("#view");
@@ -1170,6 +1171,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "pv") { pacState.ver = e.target.value; render(); }
 });
 document.addEventListener("keydown", e => {
+  if (document.body.classList.contains("locked")) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "m") { e.preventDefault(); micClick(); }
   else if (e.key === "Escape" && !vp.hidden) { vp.hidden = true; if (listening) dict?.stop().catch(() => {}); }
 });
@@ -1181,6 +1183,34 @@ document.title = `${CENTRO.nombre} · Gestión`;
 $(".brand-t b").textContent = CENTRO.nombre; $(".brand-t small").textContent = `${CENTRO.lugar} · gestión${window.BRAND ? "" : " (demo)"}`;
 if (CENTRO.logo) { const img = Object.assign(document.createElement("img"), { src: CENTRO.logo, alt: "", className: "logo-img" }); $(".brand .logo").replaceWith(img); }
 if (window.BRAND?.color) document.documentElement.style.setProperty("--pri", CENTRO.color);
+// Pantalla de acceso (solo si brand.js define usuarios). La sesión dura mientras la pestaña esté abierta.
+const ACCESO = window.BRAND?.acceso;
+function lockScreen() {
+  document.body.classList.add("locked");
+  const box = document.createElement("div"); box.id = "login"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Acceso");
+  box.innerHTML = `<form id="loginForm" class="login-card">${CENTRO.logo ? `<img src="${esc(CENTRO.logo)}" alt="" class="login-logo">` : ""}
+    <h1>${esc(CENTRO.nombre)}</h1><p class="muted">Programa de gestión del centro · acceso privado</p>
+    <label class="f">Usuario<input id="lgU" autocomplete="username" autocapitalize="none" required autofocus></label>
+    <label class="f">Contraseña<input id="lgP" type="password" autocomplete="current-password" required></label>
+    <p id="lgErr" class="lg-err" aria-live="polite"></p><button class="btn" style="width:100%">Entrar</button>
+    <p class="muted small" style="margin:14px 0 0">${esc(CENTRO.razon)}</p></form>`;
+  document.body.append(box);
+  box.querySelector("form").addEventListener("submit", async e => {
+    e.preventDefault(); e.stopPropagation();
+    const u = norm($("#lgU").value).replace(/\s+/g, ""), pw = $("#lgP").value;
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${u}:${pw}`));
+    const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    if (ACCESO[u]?.hash === hex) { try { sessionStorage.setItem("pl-auth", u); } catch {} unlock(u); }
+    else { $("#lgErr").textContent = "Usuario o contraseña incorrectos."; $("#lgP").value = ""; $("#lgP").focus(); }
+  }, true);
+}
+function unlock(u) {
+  $("#login")?.remove(); document.body.classList.remove("locked"); AUTH = u;
+  if (ACCESO[u]?.id) { userId = ACCESO[u].id; try { localStorage.setItem("pl-user", userId); } catch {} agendaState.filtro = null; }
+  if (!$("#logoutBtn")) { const b = Object.assign(document.createElement("button"), { id: "logoutBtn", type: "button", className: "btn sm out", textContent: "Salir" }); b.onclick = () => { try { sessionStorage.removeItem("pl-auth"); } catch {} location.hash = "inicio"; location.reload(); }; $(".top-in").append(b); }
+  render();
+}
+if (ACCESO) { let u = null; try { u = sessionStorage.getItem("pl-auth"); } catch {} if (u && ACCESO[u]) unlock(u); else lockScreen(); }
 render(); vpNote(); setSave("cargando datos guardados…");
 // Fuera de Claude (p. ej. GitHub Pages) se usan equivalentes del navegador:
 // dictado con Web Speech API, guardado en localStorage y descarga directa de archivos.

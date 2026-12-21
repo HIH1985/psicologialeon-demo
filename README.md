@@ -9,7 +9,8 @@ Se abre en el navegador, sin instalar nada.
 ## Cómo probarla
 
 1. Abre el enlace de la demo en **Chrome o Edge** (ordenador o móvil Android).
-2. Arriba a la derecha elige **con qué usuario entras**: Secretaría/Dirección o cada psicóloga.
+2. **Entra con tu usuario y contraseña** (te los facilita el centro): `secretaria`, `anamaria`, `esther`, `maria`, `raquel` o `sara`.
+   Cada persona entra directamente en su perfil; para cambiar de persona, pulsa **Salir** arriba a la derecha.
 3. Pulsa el **micrófono** (abajo a la derecha) o **Ctrl+M**, habla con naturalidad y calla un segundo.
    La primera vez el navegador te pedirá permiso para usar el micrófono.
 4. Aparece una **tarjeta con lo que ha entendido**. Nada se guarda hasta que pulsas **Confirmar** (o Intro).
