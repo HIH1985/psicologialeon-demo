@@ -29,8 +29,12 @@ const $ = s => document.querySelector(s);
 
 const DESPACHOS = ["D1", "D2", "D3", "D4", "ONLINE"];
 const DESP = { D1: "Despacho 1", D2: "Despacho 2", D3: "Despacho 3", D4: "Despacho 4", ONLINE: "Online" };
-const TERAPIAS = ["ADULTOS", "INFANTOJUVENIL", "PAREJAS_FAMILIAS", "CONSAGRADOS", "EMDR"];
-const TER = { ADULTOS: "Adultos", INFANTOJUVENIL: "Niños y Adolescentes", PAREJAS_FAMILIAS: "Parejas y Familias", CONSAGRADOS: "Consagrados", EMDR: "EMDR" };
+// Servicios del centro (como en la web): las de menores exigen tutor legal; Formación se factura con IVA.
+const TERAPIAS = ["ADULTOS", "NINOS", "ADOLESCENTES", "PAREJAS_FAMILIAS", "CONSAGRADOS", "EMDR", "FORMACION"];
+const TER = { ADULTOS: "Adultos", NINOS: "Niños", ADOLESCENTES: "Adolescentes", INFANTOJUVENIL: "Niños y adolescentes", PAREJAS_FAMILIAS: "Pareja y familia", CONSAGRADOS: "Vida consagrada", EMDR: "EMDR", FORMACION: "Formación / talleres" };
+const MENORES = ["NINOS", "ADOLESCENTES", "INFANTOJUVENIL"];
+const durDe = t => t === "PAREJAS_FAMILIAS" ? 60 : t === "FORMACION" ? 120 : 50;
+const DATA_V = 2;
 const ESTADOS = ["PROGRAMADA", "CONFIRMADA", "REALIZADA", "CANCELADA", "NO_ASISTIO"];
 const EST = { PROGRAMADA: "Programada", CONFIRMADA: "Confirmada", REALIZADA: "Realizada", CANCELADA: "Cancelada", NO_ASISTIO: "No asistió" };
 const METODOS = ["BIZUM", "EFECTIVO", "TRANSFERENCIA", "TARJETA"];
@@ -60,8 +64,8 @@ function seed() {
   const patients = [
     P(1, { nombre: "Laura", apellidos: "Martínez Ortega", dni: "71456789K", telefono: "612 345 678", email: "laura.martinez@example.com", nac: "1988-04-12", dir: "C/ Ancha 12, León", terapia: "ADULTOS", psi: 2, consent: true, consentFecha: addDays(hoy, -90), bonoTotal: 10, bonoRest: 6 }),
     P(2, { nombre: "Carlos", apellidos: "Ruiz Blanco", dni: "09876543H", telefono: "623 456 789", email: "carlos.ruiz@example.com", nac: "1979-11-03", dir: "Av. Ordoño II 30, León", terapia: "ADULTOS", psi: 6, consent: true, consentFecha: addDays(hoy, -40) }),
-    P(3, { nombre: "Sofía", apellidos: "Pérez Llamas", nac: "2017-06-21", telefono: "634 567 890", terapia: "INFANTOJUVENIL", tutor: "Ana Llamas Díez (madre)", tutorTel: "634 567 890", psi: 3, consent: true, consentFecha: addDays(hoy, -60), precio: 55, bonoTotal: 8, bonoRest: 3 }),
-    P(4, { nombre: "Diego", apellidos: "Moreno Alonso", nac: "2010-02-14", telefono: "645 678 901", terapia: "INFANTOJUVENIL", tutor: "Luis Moreno Gil (padre)", tutorTel: "645 678 901", psi: 3, precio: 55 }),
+    P(3, { nombre: "Sofía", apellidos: "Pérez Llamas", nac: "2017-06-21", telefono: "634 567 890", terapia: "NINOS", tutor: "Ana Llamas Díez (madre)", tutorTel: "634 567 890", psi: 3, consent: true, consentFecha: addDays(hoy, -60), precio: 55, bonoTotal: 8, bonoRest: 3 }),
+    P(4, { nombre: "Diego", apellidos: "Moreno Alonso", nac: "2010-02-14", telefono: "645 678 901", terapia: "ADOLESCENTES", tutor: "Luis Moreno Gil (padre)", tutorTel: "645 678 901", psi: 3, precio: 55 }),
     P(5, { nombre: "Andrés", apellidos: "Gil Prieto", dni: "71234567B", telefono: "656 789 012", nac: "1985-08-30", terapia: "PAREJAS_FAMILIAS", psi: 4, consent: true, consentFecha: addDays(hoy, -20), precio: 75, notasAdmin: "Terapia de pareja junto a Nuria Torres." }),
     P(6, { nombre: "Rosa", apellidos: "Rodríguez Vega", dni: "09765432M", telefono: "667 890 123", terapia: "PAREJAS_FAMILIAS", psi: 4, consent: true, consentFecha: addDays(hoy, -75), precio: 75, notasAdmin: "Terapia familiar (acuden madre e hijos)." }),
     P(7, { nombre: "Teresa", apellidos: "Navarro Gutiérrez", telefono: "678 901 234", nac: "1972-01-09", terapia: "CONSAGRADOS", psi: 5, consent: true, consentFecha: addDays(hoy, -120), bonoTotal: 10, bonoRest: 8, notasAdmin: "Religiosa. Factura a nombre de la congregación." }),
@@ -69,6 +73,8 @@ function seed() {
     P(9, { nombre: "Isabel", apellidos: "Castro Díez", dni: "71987654R", telefono: "690 123 456", nac: "1993-03-25", terapia: "EMDR", psi: 6, consent: true, consentFecha: addDays(hoy, -30), precio: 70, bonoTotal: 5, bonoRest: 1 }),
     P(10, { nombre: "Paula", apellidos: "Herrero Sanz", dni: "71345678Z", telefono: "601 234 567", nac: "1999-12-02", terapia: "ADULTOS", psi: 2, compartido: [6], consent: true, consentFecha: addDays(hoy, -15), notasAdmin: "Caso compartido en co-terapia EMDR." }),
   ];
+  patients.push(P(11, { nombre: "Taller", apellidos: "Aprender a cuidarnos", terapia: "FORMACION", psi: 4, compartido: [5], consent: true, precio: 300, telefono: "987 000 111",
+    facturarA: "Comunidad religiosa (cliente de ejemplo)", facturarNif: "R2400000J", dir: "León", notasAdmin: "Taller para personas de vida consagrada (afectividad, soledad y emociones). Se factura con IVA 21%." }));
   const byName = Object.fromEntries(patients.map(p => [p.nombre, p]));
   const plantilla = [
     [0,0,"10:00","Laura","D1"],[0,0,"11:00","Sofía","D3"],[0,0,"17:00","Andrés","D2"],[0,0,"18:00","Teresa","D4"],
@@ -78,6 +84,7 @@ function seed() {
     [0,4,"10:00","Laura","D1"],[0,4,"11:00","Isabel","D2"],[0,4,"12:00","Diego","D3"],[0,4,"17:00","Paula","D1"],[0,4,"18:00","Miguel","D4"],[0,4,"19:00","Rosa","D2"],
     [1,0,"10:00","Laura","D1"],[1,0,"17:00","Sofía","D3"],[1,1,"11:00","Carlos","D1"],[1,1,"18:00","Andrés","D2"],[1,2,"16:00","Teresa","D4"],[1,2,"19:00","Isabel","ONLINE"],
     [-1,0,"10:00","Laura","D1"],[-1,1,"09:30","Isabel","D1"],[-1,1,"17:00","Andrés","D2"],[-1,2,"18:00","Sofía","D3"],[-1,3,"11:00","Carlos","D1"],[-1,3,"16:30","Teresa","D4"],[-1,4,"12:00","Diego","D3"],[-1,4,"17:00","Rosa","D2"],
+    [-1,3,"09:00","Taller","D4"],[1,3,"10:00","Taller","D4"],
     [-2,0,"10:00","Laura","D1"],[-2,1,"09:30","Isabel","D1"],[-2,2,"10:00","Paula","D1"],[-2,3,"11:00","Carlos","ONLINE"],[-2,3,"18:00","Andrés","D2"],
   ];
   // Histórico: 8 semanas anteriores con la misma rutina semanal (todas realizadas; Miguel falta a veces).
@@ -91,8 +98,8 @@ function seed() {
     let estado = pasada ? "REALIZADA" : i % 3 === 0 ? "CONFIRMADA" : "PROGRAMADA";
     if (pasada && n === "Miguel") estado = "NO_ASISTIO";
     if (n === "Rosa" && sem === 1) estado = "CANCELADA";
-    const pagado = estado === "REALIZADA" && (sem <= -3 || i % 4 !== 0);
-    return { id: i, patientId: p.id, psi: p.psi, inicio, dur: p.terapia === "PAREJAS_FAMILIAS" ? 60 : 50, desp, terapia: p.terapia, estado, precio: p.precio, pagado, metodo: pagado ? METODOS[i % 4] : null, usaBono: p.bonoTotal > 0, invoiceId: null };
+    const pagado = estado === "REALIZADA" && (sem <= -3 || i % 4 !== 0 || n === "Taller");
+    return { id: i, patientId: p.id, psi: p.psi, inicio, dur: durDe(p.terapia), desp, terapia: p.terapia, estado, precio: p.precio, pagado, metodo: pagado ? (n === "Taller" ? "TRANSFERENCIA" : METODOS[i % 4]) : null, usaBono: p.bonoTotal > 0, invoiceId: null };
   });
   // Cita de hoy de Laura para el ejemplo "la sesión de hoy de Laura"
   if (!appts.some(a => a.patientId === 1 && a.inicio.startsWith(hoy))) {
@@ -109,11 +116,11 @@ function seed() {
     nota("Isabel", "Fase 4 EMDR sobre accidente de tráfico. VOC 3 → 5. Continuar la próxima semana.", -9, 6),
     nota("Paula", "Ansiedad anticipatoria ante exámenes. Respiración diafragmática y reestructuración cognitiva.", -16, 7),
   ];
-  const S = { v: 1, staff, patients, appts, notes, invoices: [], nextId: { appt: i + 1, note: 8, inv: 1, pat: 11 } };
+  const S = { v: DATA_V, staff, patients, appts, notes, invoices: [], nextId: { appt: i + 1, note: 8, inv: 1, pat: patients.length + 1 } };
   // Meses cerrados: todo lo cobrado está facturado. Mes en curso: 5 facturas emitidas y el resto pendiente.
   const mesActual = `${monthOf(hoy)}-01`, cobradas = appts.filter(a => a.estado === "REALIZADA" && a.pagado).sort((a, b) => a.inicio.localeCompare(b.inicio));
-  [...cobradas.filter(a => a.inicio < mesActual), ...cobradas.filter(a => a.inicio >= mesActual).slice(0, 5)]
-    .forEach(a => createInvoice(S, a.id, { fecha: a.inicio.slice(0, 10) }));
+  const aFacturar = new Set([...cobradas.filter(a => a.inicio < mesActual), ...cobradas.filter(a => a.inicio >= mesActual).slice(0, 5), ...cobradas.filter(a => a.terapia === "FORMACION")]);
+  cobradas.filter(a => aFacturar.has(a)).forEach(a => createInvoice(S, a.id, { fecha: a.inicio.slice(0, 10) }));
   return S;
 }
 
@@ -196,10 +203,10 @@ function createInvoice(st, apptId, o = {}) {
   if (a.invoiceId) throw new DomainError("Esta sesión ya tiene factura.");
   const p = st.patients.find(x => x.id === a.patientId);
   const fecha = o.fecha || today(); const { serie, sec, numero } = nextNumber(st, Number(fecha.slice(0, 4)));
-  const iva = o.iva || 0, base = a.precio, ivaImp = Math.round(base * iva) / 100;
+  const iva = o.iva ?? (a.terapia === "FORMACION" ? 21 : 0), base = a.precio, ivaImp = Math.round(base * iva) / 100;
   const f = { id: st.nextId.inv++, serie, sec, numero, fecha, patientId: p.id, psi: a.psi, apptId: a.id,
-    cliente: p.tutor ? p.tutor.replace(/\s*\(.*\)/, "") : nom(p), nif: p.dni, dirCliente: p.dir,
-    concepto: o.concepto || `${iva ? "Servicio no sanitario" : "Sesión de psicoterapia"} (${fCorta(a.inicio)})${p.tutor ? ` — paciente: ${nom(p)}` : ""}`,
+    cliente: p.facturarA || (p.tutor ? p.tutor.replace(/\s*\(.*\)/, "") : nom(p)), nif: p.facturarNif || p.dni, dirCliente: p.dir,
+    concepto: o.concepto || `${a.terapia === "FORMACION" ? `Formación: ${nom(p)}` : iva ? "Servicio no sanitario" : "Sesión de psicoterapia"} (${fCorta(a.inicio)})${p.tutor ? ` — paciente: ${nom(p)}` : ""}`,
     base, iva, ivaImp, total: Math.round((base + ivaImp) * 100) / 100, exenta: !iva, metodo: a.metodo, pagada: a.pagado };
   st.invoices.push(f); a.invoiceId = f.id; return f;
 }
@@ -317,7 +324,7 @@ function localParse(text) {
     return { type: "consultar_facturacion", mes: parseMes(n, hoy), psicologo: /cada/.test(n) ? null : psicologo };
   // Agenda
   if ((/^(que|cuales|cuantas|cuando|dime|muestrame|ensename|lee|tiene|tengo|hay|como tengo|como tiene)\b/.test(n) || /(que citas|citas tiene|citas tengo|citas hay|agenda de|mi agenda|tengo hoy|tengo manana)/.test(n))
-    && /cita|agenda|tengo|tiene|hay|sesion/.test(n) && !crear)
+    && /cita|agenda|tengo|tiene|hay|sesion|taller|es el/.test(n) && !crear)
     return { type: "consultar_agenda", psicologo, fecha: parseFecha(n, hoy), paciente: paciente || null };
   // Mover cita
   if (/\b(mueve|mover|muevele|cambia|cambiar|cambiale|pasa|pasar|pasale|traslada|trasladar|aplaza|aplazar|retrasa|adelanta|reprograma|reubica)\b/.test(n) && /(cita|sesion)/.test(n) && paciente && !/(nueva cita|crea |reserva|programa una)/.test(n)) {
@@ -421,7 +428,7 @@ function resolve(it, engine, heard) {
     const { p, error } = findPat(it.paciente); if (!p) return err(engine, heard, error);
     const named = findPsi(it.psicologo); if (it.psicologo && !named) return err(engine, heard, `No encuentro al psicólogo "${it.psicologo}".`);
     const psi = named || (u.rol === "psicologo" ? u : staffById(p.psi));
-    const dur = it.duracionMin || (p.terapia === "PAREJAS_FAMILIAS" ? 60 : 50);
+    const dur = it.duracionMin || durDe(p.terapia);
     if (!it.hora) {
       const alts = slotAlts(it, psi.id, it.fecha, dur, 17 * 60);
       return { type: "confirm", engine, heard, intent: it, title: "Falta la hora", action: null,
@@ -434,6 +441,7 @@ function resolve(it, engine, heard) {
     const c = conflicts({ ...base, desp }), blocking = conflictMsgs(c);
     if (inicio < nowISO()) warnings.push("La fecha y hora indicadas ya han pasado.");
     if (psi.id !== p.psi) warnings.push(`El psicólogo principal de ${p.nombre} es ${staffById(p.psi).nombre}.`);
+    if (psi.terapias && !psi.terapias.includes(p.terapia)) warnings.push(`${psi.nombre} no suele atender ${TER[p.terapia]}. Lo atienden: ${psicologos().filter(x => x.terapias?.includes(p.terapia)).map(x => x.nombre).join(", ") || "—"}.`);
     if (!p.consent) warnings.push("Falta el consentimiento informado firmado.");
     if (p.bonoTotal > 0 && p.bonoRest <= 1) warnings.push(`Bono casi agotado: quedan ${p.bonoRest} sesiones.`);
     let alternatives = c.desp && !c.psi ? [...freeOffices(base), "ONLINE"].map(d => ({ label: `Usar ${DESP[d]}`, intent: { ...it, despacho: d } })) : null;
@@ -643,6 +651,7 @@ function vEquipo() {
     const pac = S.patients.filter(p => p.psi === s.id || p.compartido.includes(s.id)).length, sem = between(lun, addDays(lun, 6), s.id).filter(c => c.estado !== "CANCELADA").length;
     return `<div class="card" style="border-top:4px solid ${esc(s.color)}"><div class="row" style="flex-wrap:nowrap;gap:12px"><span style="width:52px;height:52px;border-radius:50%;background:${esc(s.color)};color:#fff;display:grid;place-items:center;font:600 18px Fraunces,serif;flex:none">${esc(ini(s))}</span>
       <div><h2 style="margin:0">${esc(nom(s))}</h2><div class="muted small">${esc(s.esp)}${s.col ? ` · <span style="white-space:nowrap">Nº col. ${esc(s.col)}</span>` : ""}</div></div></div>
+      ${s.terapias ? `<div class="row" style="gap:5px;margin-top:12px">${s.terapias.map(t => `<span class="badge b-PROGRAMADA">${TER[t]}</span>`).join("")}</div>` : ""}
       ${s.bio ? `<p class="small" style="margin:12px 0">${esc(s.bio)}</p>` : ""}
       <div class="row small muted" style="gap:14px;margin-top:8px"><span>👥 ${sp(pac, "paciente", "pacientes")}</span><span>📅 ${sp(sem, "cita esta semana", "citas esta semana")}</span>${s.direccion ? `<span class="badge b-CONFIRMADA">Dirección</span>` : ""}</div>
       <div class="row" style="margin-top:12px"><button class="btn sm sec" data-verag="${s.id}">Ver su agenda</button></div></div>`; }).join("")}</div>`;
@@ -661,7 +670,7 @@ function vAyuda() {
     <p>Puedes probar cualquiera de estas frases (haz clic para lanzarla):</p>
     <h3>Agenda</h3><p>${say("Nueva cita con Laura Martínez mañana a las 17:00 en el Despacho 2")} ${say("Pon a Teresa el jueves a las 12 online")} ${say("Nueva cita con Carlos el viernes")} ${say("Confirma la cita de Andrés del jueves")} ${say("Mueve la cita de Andrés del jueves al viernes a las 18")} ${say("Cancela la cita de Rosa del miércoles")} ${say("Diego no vino el viernes")}</p>
     <h3>Consultas</h3><p>${say(`¿Qué citas tiene hoy ${staffById(2).nombre}?`)} ${say("¿Qué citas hay el jueves?")} ${say("¿Cuándo tiene cita Laura?")} ${say("¿Está libre el despacho 2 mañana a las 5?")} ${say(`¿Qué huecos tiene ${staffById(6).nombre} mañana?`)}</p>
-    <h3>Cobros y facturación</h3><p>${say("Marca como pagada por Bizum la sesión de hoy de Laura y genera la factura")} ${say("Teresa me ha hecho un bizum")} ${say("¿Qué hay pendiente de cobro?")} ${say("¿Cuánto ha facturado cada psicólogo este mes?")} ${say("¿Cuánto hemos facturado en noviembre?")}</p>
+    <h3>Cobros y facturación</h3><p>${say("Marca como pagada por Bizum la sesión de hoy de Laura y genera la factura")} ${say("Teresa me ha hecho un bizum")} ${say("¿Qué hay pendiente de cobro?")} ${say("¿Cuándo es el próximo taller?")} ${say("¿Cuánto ha facturado cada psicólogo este mes?")} ${say("¿Cuánto hemos facturado en noviembre?")}</p>
     <h3>Historia clínica <span class="muted small">(entra como psicólogo/a)</span></h3><p>${say("Añade nota de sesión para Laura: trabajamos respiración diafragmática")} ${say("Apunta en la historia de Paula que ha mejorado con los exámenes")}</p></div>
   <div class="card" style="margin-top:14px"><h2 style="margin-top:0">3 · Cambios de cita</h2><ul>
     <li><b>Por voz</b>: «Mueve la cita de Andrés del jueves al viernes a las 18». Si la hora choca, propone los huecos libres más cercanos de esa psicóloga.</li>
@@ -680,7 +689,8 @@ function vAyuda() {
     <li>Cada factura se descarga en <b>PDF A4</b> con el membrete del centro, los datos fiscales, el número de colegiado del profesional, la mención de exención y la cláusula de protección de datos.</li>
     <li>Métodos de pago: Bizum, efectivo, transferencia y tarjeta. Exportación a <b>CSV</b> (abre en Excel) de las facturas del mes y de la <b>liquidación por psicólogo</b>.</li></ul></div>
   <div class="card" style="margin-top:14px"><h2 style="margin-top:0">6 · Pacientes</h2><ul>
-    <li>Tipos de terapia: Adultos, Niños y Adolescentes (con tutor legal obligatorio), Parejas y Familias, Consagrados y EMDR.</li>
+    <li>Servicios: Adultos, Niños y Adolescentes (con tutor legal obligatorio), Pareja y familia, Vida consagrada, EMDR y Formación / talleres (sesiones de 2 h, facturadas con IVA 21% a la entidad que lo contrata).</li>
+    <li>Si se da una cita a una psicóloga que no atiende ese servicio, la tarjeta lo avisa e indica quién lo atiende.</li>
     <li><b>Consentimiento informado</b>: aviso si falta al dar una cita. <b>Bonos</b>: se descuenta una sesión al marcarla como realizada y avisa cuando quedan pocas.</li>
     <li><b>Derivar o compartir</b> un paciente con otro psicólogo desde su ficha: el compartido también accede a la historia clínica.</li></ul></div>
   <p class="muted small" style="margin-top:14px">Es una demostración con datos ficticios: puedes tocar todo sin miedo y restaurar los datos con «Reiniciar datos de ejemplo» al pie de la página.</p></div>`;
@@ -977,7 +987,7 @@ async function pdf(id) {
   meta.forEach(([k, v], i) => { T(k, bx + 10, 726 - (i + 1) * 15 + 8, { size: 8.5, c: soft }); R(v, W - M - 10, 726 - (i + 1) * 15 + 8, { f: i ? font : bold, size: 9.5 }); });
   // Emisor / cliente
   let y = 640; const cw = (W - 2 * M - 16) / 2;
-  const party = (x, title, rows) => { pg.drawRectangle({ x, y: y - 74, width: cw, height: 88, borderColor: line, borderWidth: .8 }); T(title, x + 12, y, { f: bold, size: 7.5, c: brand }); rows.filter(Boolean).forEach((r, i) => T(r, x + 12, y - 16 - i * 13, { f: i ? font : bold, size: i ? 9 : 10 })); };
+  const party = (x, title, rows) => { pg.drawRectangle({ x, y: y - 74, width: cw, height: 88, borderColor: line, borderWidth: .8 }); T(title, x + 12, y, { f: bold, size: 7.5, c: brand }); let k = 0; rows.filter(Boolean).forEach((r, i) => wrap(r, cw - 24, { size: i ? 9 : 10, f: i ? font : bold }).forEach(l => { T(l, x + 12, y - 16 - k * 13, { f: i ? font : bold, size: i ? 9 : 10 }); k++; })); };
   party(M, "EMISOR", [C.razon, `NIF: ${C.nif}`, `${C.dir}, ${C.cp}`, `Profesional: ${nom(s)}${s.col ? ` (Nº col. ${s.col})` : ""}`]);
   party(M + cw + 16, "FACTURADO A", [f.cliente, `NIF/DNI: ${f.nif || "—"}`, f.dirCliente, p.tutor ? `Paciente: ${nom(p)} (menor)` : null]);
   // Tabla
@@ -1143,7 +1153,7 @@ document.addEventListener("submit", e => {
   if (f.id === "movForm") return act(() => { const a = apptById(+f.dataset.id); if (!canSeeAppt(u, a, patById(a.patientId))) throw new DomainError("Sin permiso sobre esta cita."); const ini = `${$("#mvF").value}T${$("#mvH").value}`; moveAppt(a.id, ini, $("#mvD").value); agendaState.fecha = ini.slice(0, 10); return `Cita de ${patById(a.patientId).nombre} movida a ${fHumana(ini.slice(0, 10))} a las ${ini.slice(11)} (${DESP[$("#mvD").value]}).`; });
   if (f.id === "noteForm") return act(() => { const p = patById(+f.dataset.pid); if (!canClinical(u, p)) throw new DomainError("Las notas clínicas solo las puede escribir el psicólogo asignado."); addNote(p.id, u.id, $("#noteTxt").value); return "Nota clínica guardada."; });
   if (f.id === "npForm") return act(() => { const n = $("#npN").value.trim(), a = $("#npA").value.trim(), ter = $("#npTer").value, tut = $("#npTut").value.trim();
-    if (!n || !a) throw new DomainError("Nombre y apellidos son obligatorios."); if (ter === "INFANTOJUVENIL" && !tut) throw new DomainError("Para menores es obligatorio indicar el tutor legal.");
+    if (!n || !a) throw new DomainError("Nombre y apellidos son obligatorios."); if (MENORES.includes(ter) && !tut) throw new DomainError("Para menores es obligatorio indicar el tutor legal.");
     S.patients.push({ id: S.nextId.pat++, nombre: n, apellidos: a, dni: $("#npD").value.trim() || null, telefono: $("#npT").value.trim() || null, email: null, nac: null, dir: null, tutor: tut || null, tutorTel: null, terapia: ter, psi: +$("#npPsi").value, compartido: [], consent: false, consentFecha: null, precio: +$("#npP").value || 60, bonoTotal: 0, bonoRest: 0, notasAdmin: null, creado: nowISO() });
     return `Paciente ${n} ${a} creado.`; });
 });
@@ -1211,7 +1221,8 @@ use("db").then(async d => {
   const timer = setTimeout(() => setSave("no se pudo leer lo guardado; cambios solo en esta pestaña"), 10000);
   try {
     const snap = await d.doc(DOC).get(); clearTimeout(timer);
-    if (snap.exists) { const v = snap.data(); try { S = JSON.parse(v.json); } catch {} dbReady = true; setSave("datos guardados cargados"); render(); }
+    if (snap.exists) { const v = snap.data(); let st = null; try { st = JSON.parse(v.json); } catch {} dbReady = true;
+      if (st?.v === DATA_V) { S = st; setSave("datos guardados cargados"); render(); } else setSave("datos de ejemplo actualizados (se guardarán al hacer cambios)"); }
     else if (!snap.metadata?.fromCache) { dbReady = true; setSave("datos de ejemplo (se guardarán al hacer cambios)"); }
     else setSave("sin conexión con el guardado");
   } catch { clearTimeout(timer); setSave("no se pudo leer lo guardado; cambios solo en esta pestaña"); }
