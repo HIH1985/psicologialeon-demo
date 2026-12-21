@@ -1104,16 +1104,34 @@ const TEL_NOMBRE = "Lucía";
 const RIESGO = /(suicid|matarme|quitarme la vida|acabar con (todo|mi vida)|no quiero (seguir )?vivi(r|endo)|hacerme dano|autoles|cortarme|me quiero morir|morirme|tomarme (las|todas las) pastillas|me va a (pegar|matar)|me ha pegado|me pega|tengo miedo de (el|ella|mi pareja)|estoy en peligro)/;
 const tel = { activa: false, paso: null, log: [], nombre: "", p: null, telefono: "", opciones: [], idx: 0, motivo: "", cita: null, fin: false, inicio: null };
 let telRec = null, telEscuchando = false;
-function telVoz() {
-  const vs = window.speechSynthesis?.getVoices() || [], es = vs.filter(v => /^es(-|_)ES/i.test(v.lang)), es2 = es.length ? es : vs.filter(v => /^es/i.test(v.lang));
-  return es2.find(v => /(helena|laura|elvira|luc[ií]a|m[oó]nica|paulina|marisol|conchita|sabina|female|mujer|dalia|elena)/i.test(v.name)) || es2.find(v => /google/i.test(v.name)) || es2[0] || null;
+// Voces: primero las «neuronales» (suenan casi humanas): Edge → «Microsoft Elvira/Ximena Online (Natural)»,
+// Chrome/Android → voces de Google. Se puede elegir otra en la pantalla y queda guardada.
+function telVoces() {
+  const vs = (window.speechSynthesis?.getVoices() || []).filter(v => /^es/i.test(v.lang));
+  const score = v => (/natural|neural|online/i.test(v.name) ? 100 : 0) + (/^es(-|_)ES/i.test(v.lang) ? 20 : /^es(-|_)(MX|US|419)/i.test(v.lang) ? 8 : 0)
+    + (/(elvira|ximena|dalia|abril|irene|helena|laura|elena|luc[ií]a|m[oó]nica|paulina|marisol|sabina|female|mujer)/i.test(v.name) ? 15 : 0) + (/google/i.test(v.name) ? 12 : 0)
+    - (/(pablo|alvaro|jorge|diego|jorge|enrique|carlos|male|hombre|raul|dario|alonso)/i.test(v.name) ? 40 : 0) - (v.localService === false ? 0 : 2);
+  return vs.map(v => ({ v, s: score(v) })).sort((a, b) => b.s - a.s).map(x => x.v);
 }
+function telVoz() {
+  const vs = telVoces(); let pref = null; try { pref = localStorage.getItem("pl-telvoz"); } catch {}
+  return vs.find(v => v.name === pref) || vs[0] || null;
+}
+const telNatural = v => !!v && /natural|neural|online|google/i.test(v.name);
+// Habla frase a frase, con pausas cortas, para que suene a conversación y no a lectura.
 function telHabla(texto, luego) {
   tel.log.push({ q: "a", t: texto }); telPinta();
   const fin = () => { if (luego) luego(); else if (tel.activa && !tel.fin) telEscucha(); };
-  if (!window.speechSynthesis) return setTimeout(fin, 300);
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(texto); u.lang = "es-ES"; const v = telVoz(); if (v) u.voice = v; u.rate = 0.96; u.pitch = 1.05; u.onend = fin; u.onerror = fin; speechSynthesis.speak(u); }
-  catch { setTimeout(fin, 300); }
+  telDecir(texto, fin);
+}
+function telDecir(texto, fin) {
+  if (!window.speechSynthesis) return setTimeout(fin || (() => {}), 300);
+  try {
+    speechSynthesis.cancel(); const v = telVoz(), nat = telNatural(v);
+    const trozos = texto.match(/[^.!?¿¡]+[.!?]+|[^.!?]+$/g)?.map(x => x.trim()).filter(Boolean) || [texto];
+    trozos.forEach((t, k) => { const u = new SpeechSynthesisUtterance(t); u.lang = v?.lang || "es-ES"; if (v) u.voice = v; u.rate = nat ? 1.0 : 0.95; u.pitch = 1.0;
+      if (k === trozos.length - 1) { u.onend = () => setTimeout(fin || (() => {}), 150); u.onerror = () => fin && fin(); } speechSynthesis.speak(u); });
+  } catch { setTimeout(fin || (() => {}), 300); }
 }
 function telEscucha() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR || !tel.activa || tel.fin || !$("#telMic")?.checked) return;
@@ -1126,7 +1144,8 @@ function telEscucha() {
 }
 function telLlamar() {
   Object.assign(tel, { activa: true, paso: "nombre", log: [], nombre: "", p: null, telefono: "", opciones: [], idx: 0, motivo: "", cita: null, fin: false, inicio: Date.now(), registrada: false, tipo: null });
-  telHabla(`Hola, has llamado a ${CENTRO.nombre}. Soy ${TEL_NOMBRE}, la asistente virtual del centro; esta llamada la atiende un sistema automático. Si estás en peligro o piensas en hacerte daño, llama ahora al 112 o al 024, que te atienden en este mismo momento. Si no, dime tu nombre y apellidos, por favor.`);
+  const h = new Date().getHours(), sal = h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches";
+  telHabla(`${sal}, ${CENTRO.nombre}, te atiende ${TEL_NOMBRE}, la asistente virtual del centro. Si es una emergencia, llama al 112. ¿Con quién hablo?`);
 }
 function telColgar(motivo) {
   try { telRec?.abort(); } catch {} try { speechSynthesis.cancel(); } catch {}
@@ -1154,7 +1173,7 @@ function telOye(texto) {
       if (r.match) { tel.p = r.match; tel.nombre = nom(r.match); }
       else tel.nombre = texto.replace(/^(soy|me llamo|mi nombre es|hola,?|buenas,?)\s+/i, "").replace(/[.,]$/, "").split(/\s+/).slice(0, 4).map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
       tel.paso = "motivo";
-      return telHabla(`${tel.p ? `Hola, ${tel.p.nombre}, ya veo tu ficha del centro` : `Encantada, ${tel.nombre.split(" ")[0]}`}. ¿En qué puedo ayudarte? Puedo buscarte una cita urgente, anular o cambiar una cita, o tomar nota de un mensaje para el equipo.`);
+      return telHabla(`${tel.p ? `Hola, ${tel.p.nombre}. Ya te tengo aquí` : `Encantada, ${tel.nombre.split(" ")[0]}`}. Cuéntame, ¿en qué te puedo ayudar?`);
     }
     case "motivo": {
       tel.motivo = texto;
@@ -1167,7 +1186,7 @@ function telOye(texto) {
         return telHabla(`Tu próxima cita es el ${fLarga(a.inicio.slice(0, 10))} a las ${a.inicio.slice(11)} con ${staffById(a.psi).nombre}. ¿Quieres que la anule? Después secretaría te llamará para buscarte otro día.`);
       }
       if (/(primera|empezar|cita|terapia|informacion|precio|cuanto cuesta|pedir)/.test(n) && !tel.p) { tel.paso = "tel_msg"; tel.tipo = "CITA"; return telHabla("Con mucho gusto. Para la primera cita, secretaría te llamará para conocer qué necesitas y darte el hueco más adecuado. ¿Me dices un teléfono de contacto?"); }
-      tel.paso = "mensaje"; tel.tipo = "MENSAJE"; return telHabla("De acuerdo. Dime el mensaje y se lo paso al equipo.");
+      tel.paso = "mensaje"; tel.tipo = "MENSAJE"; return telHabla("Claro. Dime, ¿qué mensaje le dejo?");
     }
     case "anular": {
       if (isYes(texto) && !/\bno\b/.test(n)) { setStatus(tel.cita.id, "CANCELADA"); save();
@@ -1185,7 +1204,7 @@ function telOye(texto) {
     }
     case "tel_msg": { tel.telefono = telNum(texto) || (tel.p && isYes(texto) ? (tel.p.telefono || "") : ""); if (!tel.telefono && !tel.p) return telHabla("Perdona, no he entendido el número. ¿Me lo repites cifra a cifra?");
       return telFin(`Perfecto${tel.telefono ? `, te llamaremos al ${tel.telefono}` : ""}. Secretaría se pondrá en contacto contigo lo antes posible. Gracias por llamar a ${CENTRO.nombre}.`, tel.tipo || "CITA", `${tel.p ? "Paciente" : "Persona nueva"}: «${tel.motivo}». Llamar para darle cita.`); }
-    case "mensaje": return telFin("Apuntado. Se lo paso al equipo ahora mismo. Gracias por llamar, y que tengas un buen día.", "MENSAJE", `Mensaje: «${texto}»`);
+    case "mensaje": return telFin("Apuntado, se lo paso ahora mismo. Gracias por llamar, que tengas muy buen día.", "MENSAJE", `Mensaje: «${texto}»`);
   }
 }
 function telUrgencia() {
@@ -1194,21 +1213,21 @@ function telUrgencia() {
   tel.opciones = [...propios, ...otros].sort((a, b) => (propios.includes(a) ? 0 : 1) - (propios.includes(b) ? 0 : 1) || a.inicio.localeCompare(b.inicio));
   if (tel.opciones[0] && tel.opciones[0].inicio > `${addDays(today(), 1)}T23:59`) tel.opciones.sort((a, b) => a.inicio.localeCompare(b.inicio));
   tel.idx = 0;
-  if (!tel.p) { tel.paso = "urg_tel"; return telHabla("Entiendo, vamos a buscarte un hueco cuanto antes. Primero, ¿me dices un teléfono de contacto?"); }
+  if (!tel.p) { tel.paso = "urg_tel"; return telHabla("Vale, te entiendo. Vamos a buscarte un hueco cuanto antes. ¿Me das un teléfono de contacto?"); }
   return telOfrece();
 }
 function telOfrece() {
   const o = tel.opciones[tel.idx];
   if (!o) return telFin("Ahora mismo no me quedan huecos de urgencia libres, así que dejo un aviso urgente para que una psicóloga te llame hoy mismo. Si empeoras o te sientes en peligro, llama al 112 o al 024.", "URGENTE", `Pide cita urgente: «${tel.motivo}». No quedaban huecos de urgencia: LLAMAR HOY.`);
   tel.paso = "urg_ofrece";
-  return telHabla(`${tel.idx ? "Otra opción: " : "Tengo un hueco reservado para urgencias "}${fHumana(o.inicio.slice(0, 10))} a las ${o.inicio.slice(11)} con ${staffById(o.psi).nombre}${o.desp === "ONLINE" ? ", por videollamada" : ", en el centro"}. ¿Te lo reservo?`);
+  return telHabla(`${tel.idx ? "Vale, sin problema. Tengo otro " : "Mira, tengo un hueco "}${fHumana(o.inicio.slice(0, 10))} a las ${o.inicio.slice(11)} con ${staffById(o.psi).nombre}${o.desp === "ONLINE" ? ", por videollamada" : ", en el centro"}. ¿Te viene bien?`);
 }
 function telReserva() {
   const o = tel.opciones[tel.idx];
   try {
     if (!tel.p) { const [n0, ...ap] = (tel.nombre || "Paciente nuevo").split(" "); tel.p = { id: S.nextId.pat++, nombre: n0, apellidos: ap.join(" ") || "(sin apellidos)", dni: null, telefono: tel.telefono || null, email: null, nac: null, dir: null, tutor: null, tutorTel: null, terapia: "ADULTOS", psi: o.psi, compartido: [], consent: false, consentFecha: null, precio: 60, bonoTotal: 0, bonoRest: 0, notasAdmin: "Alta desde el asistente telefónico (urgencia).", creado: nowISO() }; S.patients.push(tel.p); }
     const a = createAppt({ patientId: tel.p.id, psi: o.psi, inicio: o.inicio, dur: durDe(tel.p.terapia), desp: o.desp, urgente: true }); save();
-    return telFin(`Listo, te he reservado ${fHumana(o.inicio.slice(0, 10))} a las ${o.inicio.slice(11)} con ${staffById(o.psi).nombre}. Ella ya tiene el aviso. Si antes de la cita te encuentras peor o en peligro, llama al 112 o al 024. Cuídate mucho, ${tel.p.nombre}.`, "URGENTE", `Cita urgente reservada: ${fCorta(o.inicio)} ${o.inicio.slice(11)} con ${staffById(o.psi).nombre}. Motivo: «${tel.motivo}».`);
+    return telFin(`Perfecto, pues ya está. Te espera ${staffById(o.psi).nombre} ${fHumana(o.inicio.slice(0, 10))} a las ${o.inicio.slice(11)}, y ya le he avisado. Si antes te encuentras peor, llama al 112 o al 024. Cuídate mucho, ${tel.p.nombre}.`, "URGENTE", `Cita urgente reservada: ${fCorta(o.inicio)} ${o.inicio.slice(11)} con ${staffById(o.psi).nombre}. Motivo: «${tel.motivo}».`);
   } catch (e) { tel.idx++; return telOfrece(); }
 }
 const TEL_TIPO = { RIESGO: ["🚨", "Riesgo · prioritario", "#b4533a"], URGENTE: ["⚡", "Urgente", "#c47a2c"], CITA: ["📅", "Cita", "#6F93C0"], MENSAJE: ["✉️", "Mensaje", "#78716C"] };
@@ -1227,6 +1246,8 @@ function vTelefono() {
     <div class="card tel">
       <div class="row" style="gap:12px;flex-wrap:nowrap"><div class="tel-av ${tel.activa && !tel.fin ? "on" : ""}">${TEL_NOMBRE[0]}</div><div style="flex:1"><b style="font:600 20px Fraunces,serif">${TEL_NOMBRE} · asistente virtual</b><div class="muted small">${tel.activa && !tel.fin ? `● En llamada · ${Math.floor(seg / 60)}:${pad(seg % 60)}${telEscuchando ? " · te escucho…" : ""}` : tel.log.length ? "Llamada terminada" : "Lista para atender"} · voz: ${esc(v ? v.name : "la del navegador")}</div></div>
         ${tel.activa && !tel.fin ? `<button class="btn" data-telcolgar style="background:#b4533a">Colgar</button>` : `<button class="btn" data-telllamar>📞 Llamar al centro</button>`}</div>
+      <div class="row small" style="gap:8px;margin-top:10px;align-items:center"><label class="muted" for="telVozSel">Voz:</label><select id="telVozSel" style="flex:1;max-width:340px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);font:inherit">${telVoces().map(x => `<option ${x.name === v?.name ? "selected" : ""}>${esc(x.name)}</option>`).join("") || "<option>Voz del navegador</option>"}</select><button class="btn sm out" data-telprueba>▶ Probar voz</button></div>
+      ${telNatural(v) ? "" : `<p class="small" style="margin:6px 0 0;color:#9a5555">Para una voz mucho más natural, abre esta página en <b>Microsoft Edge</b> (voces «Elvira» o «Ximena», Natural) o en Chrome en un móvil Android.</p>`}
       <div class="tel-log" id="telLog">${tel.log.map(l => `<div class="tel-b ${l.q}">${esc(l.t)}</div>`).join("") || `<p class="muted">Pulsa «Llamar al centro», sube el volumen y habla como si llamaras por teléfono${SR ? "" : " (en este navegador escribe tus respuestas)"}.</p>`}</div>
       ${tel.activa && !tel.fin ? `<form id="telForm" class="row" style="gap:8px;margin-top:10px;flex-wrap:nowrap"><input id="telIn" placeholder="Escribe lo que dirías…" autocomplete="off" style="flex:1"><button class="btn sec">Decir</button>${SR ? `<button type="button" class="btn out" data-telmic title="Hablar">🎙</button>` : ""}</form>
         <label class="small muted" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="telMic" ${SR ? "checked" : "disabled"}> Escuchar el micrófono automáticamente tras cada respuesta</label>
@@ -1242,6 +1263,7 @@ function vTelefono() {
   </div>
   <div class="card" style="margin-top:18px"><h2 style="margin-top:0">📞 Avisos del asistente</h2>${avisosTelHTML(u, true)}</div>`;
 }
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (view() === "telefono" && !tel.activa) render(); };
 function telPinta() { if (view() !== "telefono") return; render(); const L = $("#telLog"); if (L) L.scrollTop = L.scrollHeight; const i = $("#telIn"); if (i && !telEscuchando) i.focus({ preventScroll: true }); }
 
 // ---- Ayuda
@@ -1760,6 +1782,7 @@ document.addEventListener("click", e => {
   if (d.espdel) return act(() => { const e = S.espera.find(x => x.id === +d.espdel); e.estado = "RETIRADA"; return `${espNom(e)} quitado/a de la lista de espera.`; });
   if ("telllamar" in d) { telLlamar(); return; }
   if ("telcolgar" in d) { telColgar(); return; }
+  if ("telprueba" in d) { const h = new Date().getHours(); telDecir(`${h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches"}, ${CENTRO.nombre}, te atiende ${TEL_NOMBRE}. ¿En qué te puedo ayudar?`); return; }
   if ("telmic" in d) { try { speechSynthesis.cancel(); } catch {} const m = $("#telMic"); if (m) m.checked = true; telEscucha(); return; }
   if (d.telsay) { try { speechSynthesis.cancel(); } catch {} telOye(d.telsay); return; }
   if (d.telok) return act(() => { const l = S.llamadas.find(x => x.id === +d.telok); l.atendida = true; l.atendidaPor = u.id; return `Aviso de ${l.nombre} marcado como atendido.`; });
@@ -1805,6 +1828,7 @@ document.addEventListener("input", e => {
   if (id === "pq") { pacState.q = e.target.value; clearTimeout(window.__pq); window.__pq = setTimeout(() => { render(); const el = $("#pq"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 250); }
 });
 document.addEventListener("change", e => {
+  if (e.target.id === "telVozSel") { try { localStorage.setItem("pl-telvoz", e.target.value); } catch {} render(); return; }
   if (e.target.id === "userSel") { userId = +e.target.value; try { localStorage.setItem("pl-user", userId); } catch {} agendaState.filtro = null; agendaState.sel = null; lastRes = null; if (!vp.hidden) vpIdle(); render(); }
   if (e.target.id === "bankFile" && e.target.files[0]) { const file = e.target.files[0]; file.text().then(t => { bank.movs = parseBankCSV(t); bank.fichero = file.name; flash = bank.movs.length ? null : { msg: "No he encontrado movimientos en ese archivo (necesita columnas de fecha, concepto e importe).", err: 1 }; render(); }); }
   if (e.target.id === "pt") { pacState.tipo = e.target.value; render(); }
