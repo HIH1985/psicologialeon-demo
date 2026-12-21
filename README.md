@@ -35,6 +35,7 @@ En la pestaña **Ayuda** tienes todas las frases de ejemplo: haz clic en cualqui
 | Resumen del día (lo dice en voz alta) | «Buenos días, ¿cómo va el día?» · «Resumen de mañana» · «Resumen de la semana» |
 | Recordatorios por WhatsApp | «Prepara los recordatorios de mañana» → un botón por paciente con el mensaje ya escrito, y «Marcar todas como confirmadas» |
 | Alta de paciente | «Da de alta a Lucía Pérez Gómez, teléfono 600 111 222, con Esther» · «Alta de un niño, Hugo Díaz Vega, con María, su madre es Elena Vega…» |
+| Paciente que no encuentra | Si el nombre no está o está mal dictado («Paola Herero»), propone los **parecidos** («Paula Herrero Sanz») y la opción **➕ Es nuevo**: da de alta al paciente y le pone la cita a la vez (pregunta con qué psicóloga si no se ha dicho) |
 | Abrir pantallas | «Abre la agenda de Raquel» · «Abre la ficha de Laura» · «Abre el banco» |
 | Cierre de caja *(Dirección)* | «¿Cuánto hemos cobrado hoy?» · «Cierre de caja de ayer» (desglosado por Bizum, efectivo, tarjeta…) |
 | Facturar todo lo cobrado *(Dirección)* | «Factura todas las cobradas» (tarjeta con número de facturas, importe y numeración) |
