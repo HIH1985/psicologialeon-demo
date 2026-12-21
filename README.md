@@ -1,0 +1,56 @@
+# PsicologíaLeón · Gestión del centro (demo)
+
+Aplicación de gestión para el centro, **controlada por voz**: agenda, pacientes, historia clínica y facturación.
+Se abre en el navegador, sin instalar nada.
+
+> **Es una demostración.** El equipo y los datos del centro son reales; los **pacientes, citas y facturas son ficticios**.
+> Todo lo que hagas se guarda solo en tu navegador y puedes volver al principio con «Reiniciar datos de ejemplo» (al pie de la página).
+
+## Cómo probarla
+
+1. Abre el enlace de la demo en **Chrome o Edge** (ordenador o móvil Android).
+2. Arriba a la derecha elige **con qué usuario entras**: Secretaría/Dirección o cada psicóloga.
+3. Pulsa el **micrófono** (abajo a la derecha) o **Ctrl+M**, habla con naturalidad y calla un segundo.
+   La primera vez el navegador te pedirá permiso para usar el micrófono.
+4. Aparece una **tarjeta con lo que ha entendido**. Nada se guarda hasta que pulsas **Confirmar** (o Intro).
+
+En la pestaña **Ayuda** tienes todas las frases de ejemplo: haz clic en cualquiera para lanzarla sin hablar.
+
+## Qué se puede hacer por voz
+
+| Tarea | Ejemplo |
+|---|---|
+| Dar una cita | «Nueva cita con Laura Martínez mañana a las 17:00 en el Despacho 2» |
+| Cita sin hora: propone huecos | «Nueva cita con Carlos el viernes» |
+| Mover una cita | «Mueve la cita de Andrés del jueves al viernes a las 18» |
+| Cancelar / confirmar / no asistió | «Cancela la cita de Rosa del miércoles» · «Diego no vino el viernes» |
+| Consultar agenda | «¿Qué citas tiene hoy Esther?» · «¿Cuándo tiene cita Laura?» |
+| Despachos y huecos libres | «¿Está libre el despacho 2 mañana a las 5?» · «¿Qué huecos tiene Sara mañana?» |
+| Cobrar y facturar | «Marca como pagada por Bizum la sesión de hoy de Laura y genera la factura» |
+| Pendientes de cobro | «¿Qué hay pendiente de cobro?» |
+| Facturación del mes | «¿Cuánto ha facturado cada psicóloga este mes?» · «¿Cuánto hemos facturado en noviembre?» |
+| Nota clínica (como psicóloga) | «Añade nota de sesión para Laura: trabajamos respiración diafragmática» |
+
+Si hay **choque de horario** (despacho ocupado o la psicóloga ya tiene cita) no deja confirmar y ofrece, con un clic, otros despachos u horas libres.
+
+## Privacidad entre perfiles
+
+- **Secretaría / Dirección**: agenda de todo el centro, datos administrativos, cobros y facturación. **No ve las notas clínicas.**
+- **Cada psicóloga**: sus pacientes y los compartidos con ella, sus notas clínicas privadas y su propia facturación.
+  De las citas de compañeras solo ve el hueco ocupado, sin nombre.
+- Los pacientes se pueden **derivar o compartir** desde su ficha.
+
+## Facturas
+
+- **Numeración correlativa** por año: 2026-001, 2026-002…
+- **Exentas de IVA** por defecto (art. 20.Uno.3º Ley 37/1992). Para servicios no sanitarios se marca «+IVA» (21%).
+- Se emiten al cobrar una sesión (por voz o desde la agenda) o desde **Facturación › Sesiones sin factura**.
+  Para menores, la factura va a nombre del **tutor legal**.
+- **PDF A4** con el membrete del centro: NIF, domicilio, registro mercantil y sanitario, nº de colegiada, mención de exención y cláusula RGPD.
+- Pagos: Bizum, efectivo, transferencia y tarjeta. Exportación **CSV** (Excel) de facturas y de la **liquidación por psicóloga**.
+
+## Detalles técnicos
+
+Página estática (HTML + JavaScript, sin servidor) publicada con GitHub Pages.
+El dictado usa el reconocimiento de voz del navegador en español. Los datos de la demo se guardan en el almacenamiento local del navegador.
+La versión definitiva para el centro está preparada con Next.js y base de datos (SQLite / PostgreSQL).

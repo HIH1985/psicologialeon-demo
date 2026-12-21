@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión del centro de psicología</title>
+<meta name="claude:search" content="Aplicación de gestión para un centro de psicología con cinco profesionales, controlada por voz. Agenda semanal y diaria por despacho con colores por psicólogo, fichas de pacientes con notas clínicas privadas, bonos y consentimiento, y facturación exenta de IVA con PDF y CSV. Un asistente entiende órdenes habladas o escritas y pide confirmación antes de guardar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<link rel="icon" href="brand/logo.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#inicio"><span class="logo">ψ</span><span class="brand-t"><b>Centro de Psicología</b><small>León · gestión (demo)</small></span></a>
+    <nav id="nav">
+      <a href="#inicio" data-v="inicio">Inicio</a>
+      <a href="#agenda" data-v="agenda">Agenda</a>
+      <a href="#pacientes" data-v="pacientes">Pacientes</a>
+      <a href="#facturacion" data-v="facturacion">Facturación</a>
+      <a href="#ayuda" data-v="ayuda">Ayuda</a>
+    </nav>
+    <label class="who"><span id="whoDot" class="dot"></span><span class="who-l">Sesión:</span><select id="userSel" aria-label="Usuario activo"></select></label>
+  </div>
+</header>
+<main class="wrap" id="view"><p class="muted">Cargando…</p></main>
+<p class="wrap foot muted">Datos ficticios de demostración. <button class="linkbtn" id="resetBtn" type="button">Reiniciar datos de ejemplo</button> · <span id="saveState"></span></p>
+
+<section id="vp" class="vp" hidden aria-label="Asistente de voz">
+  <div class="vp-h">
+    <b>Asistente de voz</b>
+    <span id="vpUser" class="pill"></span>
+    <button class="icon" id="vpClose" type="button" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="vp-b" id="vpBody"></div>
+  <form class="vp-f" id="vpForm">
+    <input id="vpInput" autocomplete="off" placeholder="…o escribe la orden" aria-label="Orden escrita">
+    <button class="btn sec" type="submit">Enviar</button>
+  </form>
+  <p class="vp-n muted" id="vpNote"></p>
+</section>
+<button id="mic" class="mic" type="button" aria-label="Hablar con el asistente (Ctrl+M)" title="Hablar (Ctrl+M)">
+  <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg>
+</button>
+<script src="brand.js" onerror="this.remove()"></script>
+<script src="app.js"></script>
+</body>
+</html>
