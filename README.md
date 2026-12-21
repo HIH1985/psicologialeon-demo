@@ -107,6 +107,22 @@ Prueba con «Cargar movimientos de ejemplo».
   Para menores, la factura va a nombre del **tutor legal**.
 - **PDF A4** con el membrete del centro: NIF, domicilio, registro mercantil y sanitario, nº de colegiada, mención de exención y cláusula RGPD.
 - Pagos: Bizum, efectivo, transferencia y tarjeta. Exportación **CSV** (Excel) de facturas y de la **liquidación por psicóloga**.
+- **Bonos**: se venden desde la ficha del paciente («Vender bono de 10»), se cobran y se **facturan en ese momento** (una factura por el bono).
+  Cada sesión realizada descuenta una del bono y **no se vuelve a cobrar ni a facturar**. Cuando se acaba, las sesiones vuelven a cobrarse sueltas.
+- **Facturas rectificativas** (serie R2026-001…): una factura emitida nunca se borra. Si hay un error o se anula una sesión ya facturada,
+  Dirección abre la factura y pulsa **«Rectificar»**: se emite la rectificativa en negativo y la sesión queda libre para refacturar o anular.
+  Mientras tenga factura, el programa **no deja cancelar** esa sesión.
+
+## Ciclo completo de un paciente (comprobado de principio a fin)
+
+1. **Llama** al centro: el asistente toma nombre, motivo y teléfono, y deja un **aviso** a Secretaría.
+2. Secretaría le **da de alta** y le **da cita** (por voz o a mano). El aviso de la llamada **se cierra solo** al darle la cita; si estaba en lista de espera, pasa a «citada».
+3. **Recordatorio** por WhatsApp y **confirmación** de la cita.
+4. La psicóloga hace la sesión, dicta su **nota clínica privada** (nadie más la ve: ni Secretaría, ni Dirección, ni otras psicólogas) y la marca como **realizada**.
+5. **Cobro**: en el momento (Bizum, efectivo, tarjeta) con su **factura** correlativa, o por **transferencia**, que se casa sola al importar el extracto del banco (**conciliación**) y emite la factura.
+   Si tiene bono, no se cobra: se descuenta del bono.
+6. **Control**: Facturación (producción, cobrado, pendiente y facturado por psicóloga), **cierre de caja** del día (sesiones + bonos vendidos), CSV para la gestoría y PDF de cada factura.
+7. **Excepciones**: cancelar una sesión ya cobrada avisa de que hay que devolver el importe; si ya estaba facturada, primero la rectificativa.
 
 ## Detalles técnicos
 

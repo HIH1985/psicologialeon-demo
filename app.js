@@ -34,11 +34,11 @@ const TERAPIAS = ["ADULTOS", "NINOS", "ADOLESCENTES", "PAREJAS_FAMILIAS", "CONSA
 const TER = { ADULTOS: "Adultos", NINOS: "Niños", ADOLESCENTES: "Adolescentes", INFANTOJUVENIL: "Niños y adolescentes", PAREJAS_FAMILIAS: "Pareja y familia", CONSAGRADOS: "Vida consagrada", EMDR: "EMDR", FORMACION: "Formación / talleres" };
 const MENORES = ["NINOS", "ADOLESCENTES", "INFANTOJUVENIL"];
 const durDe = t => t === "PAREJAS_FAMILIAS" ? 60 : t === "FORMACION" ? 120 : 50;
-const DATA_V = 4;
+const DATA_V = 5;
 const ESTADOS = ["PROGRAMADA", "CONFIRMADA", "REALIZADA", "CANCELADA", "NO_ASISTIO"];
 const EST = { PROGRAMADA: "Programada", CONFIRMADA: "Confirmada", REALIZADA: "Realizada", CANCELADA: "Cancelada", NO_ASISTIO: "No asistió" };
 const METODOS = ["BIZUM", "EFECTIVO", "TRANSFERENCIA", "TARJETA"];
-const MET = { BIZUM: "Bizum", EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia", TARJETA: "Tarjeta" };
+const MET = { BIZUM: "Bizum", EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia", TARJETA: "Tarjeta", BONO: "Bono" };
 // Datos del centro para cabecera y facturas. brand.js (opcional) los sustituye por los reales.
 const CENTRO = Object.assign({ nombre: "Centro de Psicología", lugar: "León", razon: "Centro de Psicología (datos fiscales de ejemplo)", nif: "B00000000",
   dir: "C/ Ejemplo, 1", cp: "24001 León", tel: "987 000 000", email: "info@centro-ejemplo.es", web: "", color: "#4F7A6B", logo: null, iban: "ES00 0000 0000 0000 0000 0000", registro: "" }, window.BRAND || {}, {
@@ -65,13 +65,13 @@ function seed() {
   for (const e of window.BRAND?.equipo || []) { const s0 = staff.find(x => x.id === e.id); if (s0) Object.assign(s0, e); }
   const P = (id, o) => ({ id, dni: null, telefono: null, email: null, nac: null, dir: null, tutor: null, tutorTel: null, compartido: [], consent: false, consentFecha: null, precio: 60, bonoTotal: 0, bonoRest: 0, notasAdmin: null, creado, ...o });
   const patients = [
-    P(1, { nombre: "Laura", apellidos: "Martínez Ortega", dni: "71456789K", telefono: "612 345 678", email: "laura.martinez@example.com", nac: "1988-04-12", dir: "C/ Ancha 12, León", terapia: "ADULTOS", psi: 2, consent: true, consentFecha: addDays(hoy, -90), bonoTotal: 10, bonoRest: 6 }),
+    P(1, { nombre: "Laura", apellidos: "Martínez Ortega", dni: "71456789K", telefono: "612 345 678", email: "laura.martinez@example.com", nac: "1988-04-12", dir: "C/ Ancha 12, León", terapia: "ADULTOS", psi: 2, consent: true, consentFecha: addDays(hoy, -90) }),
     P(2, { nombre: "Carlos", apellidos: "Ruiz Blanco", dni: "09876543H", telefono: "623 456 789", email: "carlos.ruiz@example.com", nac: "1979-11-03", dir: "Av. Ordoño II 30, León", terapia: "ADULTOS", psi: 6, consent: true, consentFecha: addDays(hoy, -40) }),
     P(3, { nombre: "Sofía", apellidos: "Pérez Llamas", nac: "2017-06-21", telefono: "634 567 890", terapia: "NINOS", tutor: "Ana Llamas Díez (madre)", tutorTel: "634 567 890", psi: 3, consent: true, consentFecha: addDays(hoy, -60), precio: 55, bonoTotal: 8, bonoRest: 3 }),
     P(4, { nombre: "Diego", apellidos: "Moreno Alonso", nac: "2010-02-14", telefono: "645 678 901", terapia: "ADOLESCENTES", tutor: "Luis Moreno Gil (padre)", tutorTel: "645 678 901", psi: 3, precio: 55 }),
     P(5, { nombre: "Andrés", apellidos: "Gil Prieto", dni: "71234567B", telefono: "656 789 012", nac: "1985-08-30", terapia: "PAREJAS_FAMILIAS", psi: 4, consent: true, consentFecha: addDays(hoy, -20), precio: 75, notasAdmin: "Terapia de pareja junto a Nuria Torres." }),
     P(6, { nombre: "Rosa", apellidos: "Rodríguez Vega", dni: "09765432M", telefono: "667 890 123", terapia: "PAREJAS_FAMILIAS", psi: 4, consent: true, consentFecha: addDays(hoy, -75), precio: 75, notasAdmin: "Terapia familiar (acuden madre e hijos)." }),
-    P(7, { nombre: "Teresa", apellidos: "Navarro Gutiérrez", telefono: "678 901 234", nac: "1972-01-09", terapia: "CONSAGRADOS", psi: 5, consent: true, consentFecha: addDays(hoy, -120), bonoTotal: 10, bonoRest: 8, notasAdmin: "Religiosa. Factura a nombre de la congregación." }),
+    P(7, { nombre: "Teresa", apellidos: "Navarro Gutiérrez", telefono: "678 901 234", nac: "1972-01-09", terapia: "CONSAGRADOS", psi: 5, consent: true, consentFecha: addDays(hoy, -120), notasAdmin: "Religiosa. Factura a nombre de la congregación." }),
     P(8, { nombre: "Miguel", apellidos: "Ramos Fuertes", telefono: "689 012 345", nac: "1968-07-17", terapia: "CONSAGRADOS", psi: 5 }),
     P(9, { nombre: "Isabel", apellidos: "Castro Díez", dni: "71987654R", telefono: "690 123 456", nac: "1993-03-25", terapia: "EMDR", psi: 6, consent: true, consentFecha: addDays(hoy, -30), precio: 70, bonoTotal: 5, bonoRest: 1 }),
     P(10, { nombre: "Paula", apellidos: "Herrero Sanz", dni: "71345678Z", telefono: "601 234 567", nac: "1999-12-02", terapia: "ADULTOS", psi: 2, compartido: [6], consent: true, consentFecha: addDays(hoy, -15), notasAdmin: "Caso compartido en co-terapia EMDR." }),
@@ -102,12 +102,12 @@ function seed() {
     if (pasada && n === "Miguel") estado = "NO_ASISTIO";
     if (n === "Rosa" && sem === 1) estado = "CANCELADA";
     const pagado = estado === "REALIZADA" && (sem <= -3 || i % 4 !== 0 || n === "Taller");
-    return { id: i, patientId: p.id, psi: p.psi, inicio, dur: durDe(p.terapia), desp, terapia: p.terapia, estado, precio: p.precio, pagado, metodo: pagado ? (n === "Taller" ? "TRANSFERENCIA" : METODOS[i % 4]) : null, usaBono: p.bonoTotal > 0, invoiceId: null };
+    return { id: i, patientId: p.id, psi: p.psi, inicio, dur: durDe(p.terapia), desp, terapia: p.terapia, estado, precio: p.precio, pagado, metodo: pagado ? (n === "Taller" ? "TRANSFERENCIA" : METODOS[i % 4]) : null, usaBono: false, invoiceId: null };
   });
   // Cita de hoy de Laura para el ejemplo "la sesión de hoy de Laura"
   if (!appts.some(a => a.patientId === 1 && a.inicio.startsWith(hoy))) {
     const libre = ["09:00", "13:00", "14:00", "15:00", "20:00"].find(h => !appts.some(a => a.desp === "D1" && a.inicio === `${hoy}T${h}`)) || "13:00";
-    appts.push({ id: ++i, patientId: 1, psi: 2, inicio: `${hoy}T${libre}`, dur: 50, desp: "D1", terapia: "ADULTOS", estado: "REALIZADA", precio: 60, pagado: false, metodo: null, usaBono: true, invoiceId: null });
+    appts.push({ id: ++i, patientId: 1, psi: 2, inicio: `${hoy}T${libre}`, dur: 50, desp: "D1", terapia: "ADULTOS", estado: "REALIZADA", precio: 60, pagado: false, metodo: null, usaBono: false, invoiceId: null });
   } else appts.filter(a => a.patientId === 1 && a.inicio.startsWith(hoy)).forEach(a => { a.estado = "REALIZADA"; a.pagado = false; a.metodo = null; });
   const nota = (n, txt, off, id) => ({ id, patientId: byName[n].id, autor: byName[n].psi, fecha: `${addDays(hoy, off)}T20:00`, texto: txt });
   const notes = [
@@ -132,9 +132,19 @@ function seed() {
   ];
   const S = { v: DATA_V, staff, patients, appts, notes, invoices: [], espera, cierres, llamadas: [], nextId: { appt: i + 1, note: 8, inv: 1, pat: patients.length + 1, esp: espera.length + 1, cie: 3, lla: 1 } };
   // Meses cerrados: todo lo cobrado está facturado. Mes en curso: 5 facturas emitidas y el resto pendiente.
-  const mesActual = `${monthOf(hoy)}-01`, cobradas = appts.filter(a => a.estado === "REALIZADA" && a.pagado).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  // Bonos: se venden (y facturan) por adelantado; las últimas sesiones realizadas salen del bono y no se cobran aparte.
+  const ventas = [];
+  patients.filter(p => p.bonoTotal > 0).forEach(p => {
+    const hechas = appts.filter(a => a.patientId === p.id && a.estado === "REALIZADA").sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const usadas = Math.min(p.bonoTotal - p.bonoRest, hechas.length); p.bonoRest = p.bonoTotal - usadas;
+    const delBono = hechas.slice(hechas.length - usadas); delBono.forEach(a => { a.usaBono = true; a.pagado = true; a.metodo = "BONO"; });
+    ventas.push({ fecha: addDays((delBono[0] || hechas.at(-1) || { inicio: hoy }).inicio.slice(0, 10), -1), p });
+  });
+  const mesActual = `${monthOf(hoy)}-01`, cobradas = appts.filter(a => a.estado === "REALIZADA" && a.pagado && !a.usaBono).sort((a, b) => a.inicio.localeCompare(b.inicio));
   const aFacturar = new Set([...cobradas.filter(a => a.inicio < mesActual), ...cobradas.filter(a => a.inicio >= mesActual).slice(0, 5), ...cobradas.filter(a => a.terapia === "FORMACION")]);
-  cobradas.filter(a => aFacturar.has(a)).forEach(a => createInvoice(S, a.id, { fecha: a.inicio.slice(0, 10) }));
+  [...cobradas.filter(a => aFacturar.has(a)).map(a => ({ fecha: a.inicio.slice(0, 10), go: () => createInvoice(S, a.id, { fecha: a.inicio.slice(0, 10) }) })),
+   ...ventas.map(v => ({ fecha: v.fecha, go: () => { const r = v.p.bonoRest; venderBono(S, v.p, v.p.bonoTotal, "TRANSFERENCIA", v.fecha); v.p.bonoRest = r; } }))]
+    .sort((x, y) => x.fecha.localeCompare(y.fecha)).forEach(x => x.go());
   return S;
 }
 
@@ -199,13 +209,19 @@ function createAppt({ patientId, psi, inicio, dur, desp, urgente }) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(inicio)) throw new DomainError("Fecha u hora no válidas.");
   const c = conflicts({ inicio, dur, desp, psi }); if (c.desp || c.psi || c.cierre) throw new DomainError(conflictMsgs(c).join(" "));
   const a = { id: S.nextId.appt++, patientId, psi, inicio, dur, desp, terapia: p.terapia, estado: "PROGRAMADA", precio: p.precio, pagado: false, metodo: null, usaBono: false, invoiceId: null, urgente: !!urgente };
-  S.appts.push(a); (S.espera || []).filter(e => e.patientId === patientId && e.estado === "ACTIVA").forEach(e => { e.estado = "CITADA"; e.citada = a.id; }); return a;
+  S.appts.push(a); (S.espera || []).filter(e => e.patientId === patientId && e.estado === "ACTIVA").forEach(e => { e.estado = "CITADA"; e.citada = a.id; });
+  // La llamada en la que pidió cita queda atendida al dársela.
+  const dig = t => String(t || "").replace(/\D/g, "");
+  (S.llamadas || []).filter(l => !l.atendida && l.tipo === "CITA" && (l.patientId === patientId || (dig(l.telefono) && [p.telefono, p.tutorTel].some(t => dig(t) === dig(l.telefono))) || norm(l.nombre) === norm(nom(p))))
+    .forEach(l => { l.atendida = true; l.patientId = patientId; l.resumen += ` → Cita dada: ${fCorta(inicio)} ${inicio.slice(11)}.`; });
+  return a;
 }
 function setStatus(id, estado) {
   const a = apptById(id); if (!a) throw new DomainError("Cita no encontrada.");
-  const p = patById(a.patientId);
-  if (estado === "REALIZADA" && a.estado !== "REALIZADA" && p.bonoRest > 0) { p.bonoRest--; a.usaBono = true; }
-  else if (a.estado === "REALIZADA" && estado !== "REALIZADA" && a.usaBono && p.bonoTotal > 0) { p.bonoRest = Math.min(p.bonoTotal, p.bonoRest + 1); a.usaBono = false; }
+  const p = patById(a.patientId), f = a.invoiceId && S.invoices.find(x => x.id === a.invoiceId);
+  if (f && !["REALIZADA", "NO_ASISTIO"].includes(estado)) throw new DomainError(bloqueoFactura(f));
+  if (estado === "REALIZADA" && a.estado !== "REALIZADA" && !a.pagado && p.bonoRest > 0) { p.bonoRest--; a.usaBono = true; a.pagado = true; a.metodo = "BONO"; }
+  else if (a.estado === "REALIZADA" && estado !== "REALIZADA" && a.usaBono) { if (p.bonoTotal > 0) p.bonoRest = Math.min(p.bonoTotal, p.bonoRest + 1); a.usaBono = false; a.pagado = false; a.metodo = null; }
   a.estado = estado; return a;
 }
 // mode: "pago" (sesiones ya ocurridas, primero las no cobradas), "pasada", "futura" (aún por hacer) o nada.
@@ -310,6 +326,28 @@ function moveAppt(id, inicio, desp) {
   const c = conflicts({ inicio, dur: a.dur, desp, psi: a.psi, excl: a.id }); if (c.desp || c.psi || c.cierre) throw new DomainError(conflictMsgs(c).join(" "));
   a.inicio = inicio; a.desp = desp; if (a.estado === "CONFIRMADA") a.estado = "PROGRAMADA"; return a;
 }
+const bloqueoFactura = f => `Esta sesión ya tiene la factura ${f.numero}. Para anularla, Dirección debe emitir antes una factura rectificativa (abre la factura y pulsa «Rectificar»).`;
+function clienteDe(p) { return { cliente: p.facturarA || (p.tutor ? p.tutor.replace(/\s*\(.*\)/, "") : nom(p)), nif: p.facturarNif || p.dni, dirCliente: p.dir }; }
+// Venta de un bono: se cobra y se factura por adelantado; sus sesiones ya no se cobran ni facturan una a una.
+function venderBono(st, p, n, metodo, fecha = today()) {
+  const { serie, sec, numero } = nextNumber(st, Number(fecha.slice(0, 4))), base = n * p.precio;
+  const f = { id: st.nextId.inv++, serie, sec, numero, fecha, patientId: p.id, psi: p.psi, apptId: null, bono: n, ...clienteDe(p),
+    concepto: `Bono de ${n} sesiones de psicoterapia${p.tutor ? ` — paciente: ${nom(p)}` : ""}`, base, iva: 0, ivaImp: 0, total: base, exenta: true, metodo, pagada: true };
+  st.invoices.push(f); p.bonoTotal = n; p.bonoRest = n; return f;
+}
+// Factura rectificativa (serie R): anula una factura emitida, que nunca se borra. La sesión queda libre para refacturar o anular.
+function rectificar(id, motivo) {
+  const f = S.invoices.find(x => x.id === id); if (!f) throw new DomainError("Factura no encontrada.");
+  if (f.rectifica) throw new DomainError("Una factura rectificativa no se puede rectificar.");
+  if (f.rectificadaPor) throw new DomainError("Esta factura ya está rectificada.");
+  const fecha = today(), serie = `R${fecha.slice(0, 4)}`, sec = Math.max(0, ...S.invoices.filter(x => x.serie === serie).map(x => x.sec)) + 1;
+  const r = { ...f, id: S.nextId.inv++, serie, sec, numero: `${serie}-${String(sec).padStart(3, "0")}`, fecha, base: -f.base, ivaImp: -f.ivaImp, total: -f.total,
+    concepto: `Rectifica la factura ${f.numero} (${fCorta(f.fecha)}): ${motivo || "anulación"}`, rectifica: f.id, rectificadaPor: null };
+  S.invoices.push(r); f.rectificadaPor = r.id;
+  const a = apptById(f.apptId); if (a && a.invoiceId === f.id) a.invoiceId = null;
+  if (f.bono) { const p = patById(f.patientId); p.bonoTotal = 0; p.bonoRest = 0; }
+  return r;
+}
 function nextNumber(st, serie) {
   const sec = Math.max(0, ...st.invoices.filter(f => f.serie === serie).map(f => f.sec)) + 1;
   return { serie, sec, numero: `${serie}-${pad(sec).padStart(3, "0")}` };
@@ -317,11 +355,12 @@ function nextNumber(st, serie) {
 function createInvoice(st, apptId, o = {}) {
   const a = st.appts.find(x => x.id === apptId); if (!a) throw new DomainError("Cita no encontrada.");
   if (a.invoiceId) throw new DomainError("Esta sesión ya tiene factura.");
+  if (a.usaBono) throw new DomainError("Sesión incluida en el bono: el bono ya se facturó al venderlo.");
   const p = st.patients.find(x => x.id === a.patientId);
   const fecha = o.fecha || today(); const { serie, sec, numero } = nextNumber(st, Number(fecha.slice(0, 4)));
   const iva = o.iva ?? (a.terapia === "FORMACION" ? 21 : 0), base = a.precio, ivaImp = Math.round(base * iva) / 100;
   const f = { id: st.nextId.inv++, serie, sec, numero, fecha, patientId: p.id, psi: a.psi, apptId: a.id,
-    cliente: p.facturarA || (p.tutor ? p.tutor.replace(/\s*\(.*\)/, "") : nom(p)), nif: p.facturarNif || p.dni, dirCliente: p.dir,
+    ...clienteDe(p),
     concepto: o.concepto || `${a.terapia === "FORMACION" ? `Formación: ${nom(p)}` : iva ? "Servicio no sanitario" : "Sesión de psicoterapia"} (${fCorta(a.inicio)})${p.tutor ? ` — paciente: ${nom(p)}` : ""}`,
     base, iva, ivaImp, total: Math.round((base + ivaImp) * 100) / 100, exenta: !iva, metodo: a.metodo, pagada: a.pagado };
   st.invoices.push(f); a.invoiceId = f.id; return f;
@@ -329,6 +368,7 @@ function createInvoice(st, apptId, o = {}) {
 function markPaid(apptId, metodo, factura) {
   const a = apptById(apptId); if (!a) throw new DomainError("Cita no encontrada.");
   if (a.estado === "CANCELADA") throw new DomainError("La cita está cancelada.");
+  if (a.usaBono) throw new DomainError("Esta sesión ya está pagada con el bono.");
   a.pagado = true; a.metodo = metodo; a.pagoFecha = today();
   const f0 = S.invoices.find(f => f.id === a.invoiceId); if (f0) { f0.pagada = true; f0.metodo = metodo; }
   if ((a.estado === "PROGRAMADA" || a.estado === "CONFIRMADA") && a.inicio <= nowISO()) setStatus(a.id, "REALIZADA");
@@ -338,7 +378,7 @@ function addNote(pid, autor, texto) {
   if (!texto.trim()) throw new DomainError("La nota está vacía.");
   const n = { id: S.nextId.note++, patientId: pid, autor, fecha: nowISO(), texto: texto.trim() }; S.notes.push(n); return n;
 }
-const invoicesOfMonth = (ym, psi) => { const { from, to } = monthRange(ym); return S.invoices.filter(f => f.fecha >= from && f.fecha <= to && (!psi || f.psi === psi)).sort((a, b) => a.serie - b.serie || a.sec - b.sec); };
+const invoicesOfMonth = (ym, psi) => { const { from, to } = monthRange(ym); return S.invoices.filter(f => f.fecha >= from && f.fecha <= to && (!psi || f.psi === psi)).sort((a, b) => String(a.serie).localeCompare(String(b.serie)) || a.sec - b.sec); };
 function breakdown(ym) {
   const { from, to } = monthRange(ym); const citas = between(from, to); const facts = invoicesOfMonth(ym);
   return psicologos().map(s => {
@@ -348,7 +388,7 @@ function breakdown(ym) {
     return { s, realizadas: done.length, noAsistio: mine.filter(c => c.estado === "NO_ASISTIO").length, prod, cobr, pend: prod - cobr, fact: f.reduce((t, x) => t + x.total, 0), nf: f.length };
   });
 }
-const unbilled = psi => S.appts.filter(a => a.estado === "REALIZADA" && !a.invoiceId && (!psi || a.psi === psi)).sort((a, b) => b.inicio.localeCompare(a.inicio));
+const unbilled = psi => S.appts.filter(a => a.estado === "REALIZADA" && !a.invoiceId && !a.usaBono && (!psi || a.psi === psi)).sort((a, b) => b.inicio.localeCompare(a.inicio));
 
 // ---------------------------------------------------------------- permisos (sesión simulada)
 let userId = 1;
@@ -397,7 +437,8 @@ function parseFecha(n, hoy, past = false) {
     if (!m[3] && `${y}-${pad(mes)}-${pad(+m[1])}` < hoy) y++; return `${y}-${pad(mes)}-${pad(+m[1])}`;
   }
   for (let i = 0; i < 7; i++) if (new RegExp(`\\b${DSEM[i]}\\b`).test(n)) { let diff = (i - parseYMD(hoy).getDay() + 7) % 7; if (!diff && /(que viene|proximo|siguiente)/.test(n)) diff = 7; else if (past && diff > 0 && !/(que viene|proximo|siguiente)/.test(n)) diff -= 7; return addDays(hoy, diff); }
-  if ((m = n.match(/\b(?:el|dia) (\d{1,2})\b(?! de la)/))) { const t = parseYMD(hoy); const c = new Date(t.getFullYear(), t.getMonth(), +m[1]); if (toYMD(c) < hoy) c.setMonth(c.getMonth() + 1); return toYMD(c); }
+  if ((m = n.match(/\b(?:el|del|dia) (\d{1,2})\b(?! de la| a las| (?:minutos|horas|euros|sesiones))/)) && +m[1] >= 1 && +m[1] <= 31) { const t = parseYMD(hoy); const c = new Date(t.getFullYear(), t.getMonth(), +m[1]);
+    if (past && toYMD(c) > hoy) c.setMonth(c.getMonth() - 1); else if (!past && toYMD(c) < hoy) c.setMonth(c.getMonth() + 1); return toYMD(c); }
   return null;
 }
 function parseHora(nIn) {
@@ -495,9 +536,9 @@ function localParse(text) {
   // Cambio de estado
   let estado = null;
   if (/(cancela|anula|borra|elimina|desconvoca|quita la cita|no (puede|podra|va a poder) venir|no viene\b|no vendra)/.test(n)) estado = "CANCELADA";
-  else if (/no (ha )?(asistio|vino|venido|ha venido|se presento|se ha presentado|acudio|aparecio)|falto/.test(n)) estado = "NO_ASISTIO";
+  else if (/no (ha )?(asistio|asistido|vino|venido|ha venido|se presento|se ha presentado|acudio|aparecio)|falto/.test(n)) estado = "NO_ASISTIO";
   else if (/confirma(r)? (la )?(cita|sesion)|marca(la)? como confirmada|cita confirmada|ha confirmado/.test(n)) estado = "CONFIRMADA";
-  else if (/realizada|completada|hecha|ya ha venido|ha venido/.test(n)) estado = "REALIZADA";
+  else if (/realizad[ao]|completad[ao]|\bhech[ao]\b|terminad[ao]|ha terminado|ya ha venido|ha venido|ha asistido|asistio\b/.test(n)) estado = "REALIZADA";
   const pacE = estado && (paciente || nombreCita(text));
   if (estado) return pacE ? { type: "cambiar_estado_cita", paciente: pacE, fecha: parseFecha(n, hoy, estado === "NO_ASISTIO" || estado === "REALIZADA"), estado } : { type: "desconocido", motivo: "No he identificado al paciente de la cita." };
   // Nueva cita
@@ -767,6 +808,7 @@ function resolve0(it, engine, heard) {
     const a = findPatientAppt(p.id, it.fecha, "pago");
     if (!a) return err(engine, heard, `No encuentro ninguna sesión de ${p.nombre} ${it.fecha ? deFecha(it.fecha) : "para cobrar"}.${apptHint(p.id)}`);
     if (!canBill(u, a.psi)) return err(engine, heard, "Solo Dirección o el psicólogo de la sesión pueden registrar este pago.");
+    if (a.usaBono) return err(engine, heard, `${p.nombre} no tiene sesiones pendientes de cobro: la del ${citaCorta(a)} está incluida en su bono (le quedan ${p.bonoRest} de ${p.bonoTotal}).`);
     const psi = staffById(a.psi), w = [];
     if (a.pagado) w.push(`Esta sesión ya consta como pagada (${MET[a.metodo] || "—"}).`);
     if (a.invoiceId && it.generarFactura) w.push("Ya tiene factura emitida; no se generará otra.");
@@ -781,11 +823,13 @@ function resolve0(it, engine, heard) {
     if (!a) return err(engine, heard, `No encuentro ninguna cita de ${p.nombre} ${it.fecha ? deFecha(it.fecha) : ""}.${apptHint(p.id)}`.replace(/ \./, "."));
     if (a.estado === it.estado) return err(engine, heard, `La cita de ${p.nombre} (${citaCorta(a)}) ya está ${EST[a.estado].toLowerCase()}.`);
     if (!canSeeAppt(u, a, p)) return err(engine, heard, "No tienes permiso sobre esta cita.");
-    const psi = staffById(a.psi);
+    const psi = staffById(a.psi), fA = a.invoiceId && S.invoices.find(x => x.id === a.invoiceId), bloqF = !!fA && !["REALIZADA", "NO_ASISTIO"].includes(it.estado);
     return { type: "confirm", engine, heard, intent: it, title: it.estado === "CANCELADA" ? "Cancelar cita" : "Cambiar estado de la cita",
-      action: { kind: "estado", data: { apptId: a.id, estado: it.estado } },
+      action: bloqF ? null : { kind: "estado", data: { apptId: a.id, estado: it.estado } },
       fields: [["Paciente", nom(p), 1], ["Cita", `${fHumana(a.inicio.slice(0, 10))} ${a.inicio.slice(11)} · ${DESP[a.desp]}`], ["Psicólogo/a", nom(psi), 0, psi.color], ["Estado", `${EST[a.estado]} → ${EST[it.estado]}`, 1]],
-      warnings: it.estado === "REALIZADA" && p.bonoRest > 0 ? [`Se descontará 1 sesión del bono (quedan ${p.bonoRest}).`] : [] };
+      warnings: [...(bloqF ? ["⛔ " + bloqueoFactura(fA)] : []), ...(it.estado === "REALIZADA" && !a.pagado && p.bonoRest > 0 ? [`Se descontará 1 sesión del bono (quedan ${p.bonoRest}); no hay que cobrarla.`] : []),
+        ...(it.estado === "CANCELADA" && a.pagado && !a.usaBono && !bloqF ? [`Estaba cobrada (${eur(a.precio)} · ${MET[a.metodo]}): recuerda devolver el importe o dejarlo para la próxima sesión.`] : []),
+        ...(a.usaBono && it.estado !== "REALIZADA" ? ["Se devolverá la sesión al bono."] : [])] };
   }
   if (it.type === "consultar_agenda" && it.paciente) {
     const fp = findPat(it.paciente), { p } = fp; if (!p) return noPat(it, engine, heard, fp);
@@ -955,10 +999,12 @@ function resolve0(it, engine, heard) {
   if (it.type === "caja") {
     if (sinFact(u)) return err(engine, heard, "El cierre de caja lo consulta Dirección (Ana María).");
     const fecha = it.fecha || today(), scope = fScope(u);
-    const cob = S.appts.filter(a => a.pagado && (a.pagoFecha || a.inicio.slice(0, 10)) === fecha && (!scope || a.psi === scope));
+    // Entra en caja lo cobrado ese día: sesiones sueltas y venta de bonos (las sesiones de bono ya se cobraron al vender el bono).
+    const cob = [...S.appts.filter(a => a.pagado && !a.usaBono && a.metodo !== "BONO" && (a.pagoFecha || a.inicio.slice(0, 10)) === fecha && (!scope || a.psi === scope)),
+      ...S.invoices.filter(f => f.bono && !f.rectifica && f.fecha === fecha && (!scope || f.psi === scope)).map(f => ({ patientId: f.patientId, psi: f.psi, precio: f.total, metodo: f.metodo, bono: f.bono }))];
     const por = METODOS.map(m => ({ m, t: cob.filter(a => a.metodo === m).reduce((t, a) => t + a.precio, 0), n: cob.filter(a => a.metodo === m).length })).filter(x => x.n);
-    return { type: "answer", engine, heard, title: `Caja · ${fHumana(fecha)}`, text: cob.length ? `${cap(fHumana(fecha))} se han cobrado ${eur(cob.reduce((t, a) => t + a.precio, 0))} en ${sp(cob.length, "sesión", "sesiones")}: ${por.map(x => `${MET[x.m].toLowerCase()} ${eur(x.t)}`).join(", ")}.${scope ? " (solo tus pacientes)" : ""}` : `No consta ningún cobro ${deFecha(fecha)}.`,
-      items: cob.map(a => { const p = patById(a.patientId), s = staffById(a.psi); return { label: `${nom(p)}`, value: `${eur(a.precio)} · ${MET[a.metodo]}`, color: s.color }; }) };
+    return { type: "answer", engine, heard, title: `Caja · ${fHumana(fecha)}`, text: cob.length ? `${cap(fHumana(fecha))} se han cobrado ${eur(cob.reduce((t, a) => t + a.precio, 0))} en ${sp(cob.length, "cobro", "cobros")}: ${por.map(x => `${MET[x.m].toLowerCase()} ${eur(x.t)}`).join(", ")}.${scope ? " (solo tus pacientes)" : ""}` : `No consta ningún cobro ${deFecha(fecha)}.`,
+      items: cob.map(a => { const p = patById(a.patientId), s = staffById(a.psi); return { label: `${nom(p)}${a.bono ? ` · bono de ${a.bono}` : ""}`, value: `${eur(a.precio)} · ${MET[a.metodo]}`, color: s.color }; }) };
   }
   if (it.type === "facturar_pendientes") {
     if (sinFact(u)) return err(engine, heard, "Facturar en bloque es cosa de Dirección. Tú puedes emitir la factura al registrar cada cobro.");
@@ -1526,8 +1572,8 @@ function vPaciente(id) {
       <div class="card"><h2>Datos administrativos</h2><dl class="kv" style="margin-top:10px">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${p.notasAdmin ? `<p class="note small" style="margin-top:12px">${esc(p.notasAdmin)}</p>` : ""}</div>
       <div class="card"><h2>Consentimiento informado</h2><p>${p.consent ? `Firmado el ${p.consentFecha ? fCorta(p.consentFecha) : "—"}${p.tutor ? " (por el tutor legal)" : ""}.` : `<span style="color:var(--warn)">Pendiente de firma${p.tutor ? " por el tutor legal" : ""}.</span>`}</p>
         <button class="btn sm ${p.consent ? "out" : ""}" data-consent="${p.id}">${p.consent ? "Marcar como pendiente" : "Registrar como firmado"}</button></div>
-      <div class="card"><h2>Bono de sesiones</h2>${p.bonoTotal ? `<div class="row" style="justify-content:space-between;margin:8px 0"><span>Sesiones restantes</span><b style="font:600 26px Fraunces,serif">${p.bonoRest}<span class="muted" style="font-size:16px">/${p.bonoTotal}</span></b></div><div class="prog"><i style="width:${p.bonoRest / p.bonoTotal * 100}%"></i></div><p class="muted small">Se descuenta una sesión al marcar una cita como realizada.</p>` : `<p class="muted">Sin bono activo.</p>`}
-        <div class="row" style="flex-wrap:nowrap"><select id="bonoSel">${[5, 8, 10, 12, 0].map(n => `<option value="${n}" ${n === 10 ? "selected" : ""}>${n ? `Nuevo bono de ${n}` : "Quitar bono"}</option>`).join("")}</select><button class="btn sec" data-bono="${p.id}">Aplicar</button></div></div>
+      <div class="card"><h2>Bono de sesiones</h2>${p.bonoTotal ? `<div class="row" style="justify-content:space-between;margin:8px 0"><span>Sesiones restantes</span><b style="font:600 26px Fraunces,serif">${p.bonoRest}<span class="muted" style="font-size:16px">/${p.bonoTotal}</span></b></div><div class="prog"><i style="width:${p.bonoRest / p.bonoTotal * 100}%"></i></div><p class="muted small">Ya cobrado y facturado al venderlo. Al marcar una cita como realizada se descuenta una sesión y no se cobra aparte.</p>` : `<p class="muted">Sin bono activo.</p>`}
+        <div class="row" style="flex-wrap:nowrap"><select id="bonoSel">${[5, 8, 10, 12, 0].map(n => `<option value="${n}" ${n === 10 ? "selected" : ""}>${n ? `Vender bono de ${n} (${eur(n * p.precio)})` : "Quitar bono (sin factura)"}</option>`).join("")}</select><select id="bonoMet" style="max-width:130px">${METODOS.map(m => `<option value="${m}">${MET[m]}</option>`).join("")}</select><button class="btn sec" data-bono="${p.id}">Aplicar</button></div></div>
       ${equipo ? `<div class="card"><h2>Derivar o compartir</h2><p class="muted small">Cambia el psicólogo principal o comparte el caso (da acceso a la historia clínica).</p>
         <select id="eqPsi">${psicologos().map(x => `<option value="${x.id}" ${x.id === p.psi ? "selected" : ""}>Principal: ${esc(nom(x))}</option>`).join("")}</select>
         <div class="grid" style="grid-template-columns:1fr 1fr;gap:6px;margin:10px 0">${psicologos().filter(x => x.id !== p.psi).map(x => `<label class="row small" style="flex-wrap:nowrap"><input type="checkbox" class="eqC" value="${x.id}" ${p.compartido.includes(x.id) ? "checked" : ""} style="width:auto;min-height:0"> ${esc(x.nombre)}</label>`).join("")}</div>
@@ -1557,7 +1603,7 @@ function vFact() {
   </tbody></table></div></div>
   <div class="grid g3" style="margin-top:18px">
     <div class="card"><h2>Facturas emitidas</h2><p class="muted small">Numeración correlativa por año. Exentas de IVA salvo servicios no sanitarios.</p><div class="scroll"><table style="min-width:520px"><thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Pago</th><th class="r">Total</th><th></th></tr></thead><tbody>
-      ${facts.map(f => `<tr><td class="tab"><b>${f.numero}</b></td><td class="tab">${fCorta(f.fecha)}</td><td><span class="row" style="gap:6px;flex-wrap:nowrap">${dotc(staffById(f.psi).color)}${esc(f.cliente)}</span></td><td class="muted">${MET[f.metodo] || "—"}</td><td class="r tab">${eur(f.total)}${f.exenta ? "" : `<div class="muted small">IVA ${f.iva}%</div>`}</td><td class="r"><a href="#factura-${f.id}">Ver</a> · <button class="linkbtn" style="color:var(--pri)" data-pdf="${f.id}">PDF</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">Sin facturas este mes.</td></tr>`}
+      ${facts.map(f => `<tr ${f.rectificadaPor ? 'style="opacity:.6"' : ""}><td class="tab"><b>${f.numero}</b>${f.rectifica ? '<div class="muted small">rectificativa</div>' : f.rectificadaPor ? '<div class="muted small">anulada</div>' : f.bono ? `<div class="muted small">bono ${f.bono}</div>` : ""}</td><td class="tab">${fCorta(f.fecha)}</td><td><span class="row" style="gap:6px;flex-wrap:nowrap">${dotc(staffById(f.psi).color)}${esc(f.cliente)}</span></td><td class="muted">${MET[f.metodo] || "—"}</td><td class="r tab">${eur(f.total)}${f.exenta ? "" : `<div class="muted small">IVA ${f.iva}%</div>`}</td><td class="r"><a href="#factura-${f.id}">Ver</a> · <button class="linkbtn" style="color:var(--pri)" data-pdf="${f.id}">PDF</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">Sin facturas este mes.</td></tr>`}
     </tbody></table></div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Sesiones sin factura</h2>${pend.some(a => a.pagado) ? `<button class="btn sm ${factAll ? "" : "sec"}" data-factall>${factAll ? `¿Emitir ${pend.filter(a => a.pagado).length} facturas? Pulsa otra vez` : "Facturar todas las cobradas"}</button>` : ""}</div><p class="muted small">Realizadas y sin factura emitida.</p><div class="grid" style="gap:10px;max-height:620px;overflow-y:auto">
       ${pend.slice(0, 30).map(a => { const p = patById(a.patientId), s = staffById(a.psi);
@@ -1627,14 +1673,18 @@ function vFactura(id) {
   if (!canBill(u, f.psi)) return `<div class="lock">🔒 Sin permiso para ver esta factura.</div>`;
   const s = staffById(f.psi), p = patById(f.patientId), a = apptById(f.apptId), C = CENTRO, col = esc(C.color);
   return `<a href="#facturacion" class="muted small">← Facturación</a><div class="ph" style="margin-top:8px"><div><h1>Factura ${f.numero}</h1><p>${cap(fLarga(f.fecha))} · ${esc(f.cliente)}</p></div><button class="btn" data-pdf="${f.id}">⬇ Descargar PDF (A4)</button></div>
+  ${f.rectificadaPor ? `<div class="alert warn">Factura anulada por la rectificativa <a href="#factura-${f.rectificadaPor}">${esc(S.invoices.find(x => x.id === f.rectificadaPor)?.numero || "")}</a>.</div>` : ""}
+  ${verFact(u) && !f.rectifica && !f.rectificadaPor ? `<details class="card" style="margin-bottom:14px"><summary style="cursor:pointer"><b>Rectificar esta factura</b> <span class="muted small">(error en los datos, sesión anulada, devolución…)</span></summary>
+    <p class="muted small">Las facturas no se borran: se emite una rectificativa (serie R) por el importe en negativo. Después la sesión se puede volver a facturar o anular.</p>
+    <div class="row" style="flex-wrap:nowrap"><input id="rectMot" placeholder="Motivo (p. ej. sesión anulada, datos del cliente erróneos)" style="flex:1"><button class="btn" data-rectif="${f.id}">Emitir rectificativa</button></div></details>` : ""}
   <div class="inv" style="--b:${col}">
     <div class="inv-top"><div class="inv-brand">${C.logo ? `<img src="${esc(C.logo)}" alt="">` : `<span class="inv-mono">${esc(C.nombre.split(/\s+/).filter(w => w.length > 2).map(w => w[0]).join("").slice(0, 2).toUpperCase())}</span>`}<div><b>${esc(C.nombre)}</b><small>${esc(C.lugar)}</small></div></div>
       <div class="inv-contact">${[C.dir, C.cp, C.tel && `Tel. ${C.tel}`, C.email, C.web].filter(Boolean).map(esc).join("<br>")}</div></div>
-    <div class="inv-head"><h2>FACTURA</h2><dl><dt>Nº de factura</dt><dd><b>${f.numero}</b></dd><dt>Fecha de emisión</dt><dd>${fCorta(f.fecha)}</dd>${a ? `<dt>Fecha del servicio</dt><dd>${fCorta(a.inicio)}</dd>` : ""}<dt>Forma de pago</dt><dd>${MET[f.metodo] || "—"}</dd></dl></div>
+    <div class="inv-head"><h2>${f.rectifica ? "FACTURA RECTIFICATIVA" : "FACTURA"}</h2><dl><dt>Nº de factura</dt><dd><b>${f.numero}</b></dd>${f.rectifica ? `<dt>Rectifica a</dt><dd>${esc(S.invoices.find(x => x.id === f.rectifica)?.numero || "")}</dd>` : ""}<dt>Fecha de emisión</dt><dd>${fCorta(f.fecha)}</dd>${a ? `<dt>Fecha del servicio</dt><dd>${fCorta(a.inicio)}</dd>` : ""}<dt>Forma de pago</dt><dd>${MET[f.metodo] || "—"}</dd></dl></div>
     <div class="inv-parties"><div><small>EMISOR</small><b>${esc(C.razon)}</b><span>NIF: ${esc(C.nif)}</span><span>${esc(C.dir)}, ${esc(C.cp)}</span></div>
       <div><small>FACTURADO A</small><b>${esc(f.cliente)}</b><span>NIF/DNI: ${esc(f.nif || "—")}</span>${f.dirCliente ? `<span>${esc(f.dirCliente)}</span>` : ""}${p.tutor ? `<span>Paciente: ${esc(nom(p))} (menor)</span>` : ""}</div></div>
     <table class="inv-t"><thead><tr><th>Descripción</th><th>Profesional</th><th class="r">Cant.</th><th class="r">Precio</th><th class="r">Importe</th></tr></thead>
-      <tbody><tr><td>${esc(f.concepto)}<div class="muted small">${TER[p.terapia]}${a ? ` · ${a.dur} min · ${DESP[a.desp]}` : ""}</div></td><td>${esc(nom(s))}${s.col ? `<div class="muted small">Nº col. ${esc(s.col)}</div>` : ""}</td><td class="r">1</td><td class="r">${eur(f.base)}</td><td class="r">${eur(f.base)}</td></tr></tbody></table>
+      <tbody><tr><td>${esc(f.concepto)}<div class="muted small">${TER[p.terapia]}${a ? ` · ${a.dur} min · ${DESP[a.desp]}` : ""}</div></td><td>${esc(nom(s))}${s.col ? `<div class="muted small">Nº col. ${esc(s.col)}</div>` : ""}</td><td class="r">${f.bono || 1}</td><td class="r">${eur(f.base / (f.bono || 1))}</td><td class="r">${eur(f.base)}</td></tr></tbody></table>
     <div class="inv-tot"><div><span>Base imponible</span><span>${eur(f.base)}</span></div><div><span>${f.exenta ? "IVA (exento)" : `IVA ${f.iva}%`}</span><span>${eur(f.ivaImp)}</span></div><div class="t"><span>TOTAL</span><span>${eur(f.total)}</span></div></div>
     <div class="inv-notes">${f.exenta ? `<p><b>Exención de IVA.</b> ${esc(C.exencion)}</p>` : ""}<p><b>Pago.</b> ${f.pagada ? `Pagada mediante ${MET[f.metodo] || "—"}.` : `Pendiente de pago.${C.iban ? ` Transferencia a ${esc(C.iban)}.` : ""}`}</p></div>
     <div class="inv-foot">${esc(C.razon)} · NIF ${esc(C.nif)}${C.registro ? ` · ${esc(C.registro)}` : ""}<br>Sus datos se tratan conforme al RGPD (UE) 2016/679 y la LOPDGDD 3/2018 con la finalidad de gestionar la atención y la facturación.${C.email ? ` Puede ejercer sus derechos en ${esc(C.email)}.` : ""}</div>
@@ -1679,8 +1729,8 @@ async function pdf(id) {
   [C.dir, C.cp, C.tel && `Tel. ${C.tel}`, C.email, C.web].filter(Boolean).forEach((l, i) => R(l, W - M, 802 - i * 11.5, { size: 8.5, c: soft }));
   pg.drawLine({ start: { x: M, y: 752 }, end: { x: W - M, y: 752 }, thickness: .8, color: line });
   // Título y datos de la factura
-  T("FACTURA", M, 712, { f: bold, size: 24 });
-  const meta = [["Nº de factura", f.numero], ["Fecha de emisión", fCorta(f.fecha)], ...(a ? [["Fecha del servicio", fCorta(a.inicio)]] : []), ["Forma de pago", MET[f.metodo] || "—"]];
+  T(f.rectifica ? "FACTURA RECTIFICATIVA" : "FACTURA", M, 712, { f: bold, size: f.rectifica ? 19 : 24 });
+  const meta = [["Nº de factura", f.numero], ...(f.rectifica ? [["Rectifica a", S.invoices.find(x => x.id === f.rectifica)?.numero || ""]] : []), ["Fecha de emisión", fCorta(f.fecha)], ...(a ? [["Fecha del servicio", fCorta(a.inicio)]] : []), ["Forma de pago", MET[f.metodo] || "—"]];
   const bx = W - M - 200; pg.drawRectangle({ x: bx, y: 728 - meta.length * 15, width: 200, height: meta.length * 15 + 14, color: tint });
   meta.forEach(([k, v], i) => { T(k, bx + 10, 726 - (i + 1) * 15 + 8, { size: 8.5, c: soft }); R(v, W - M - 10, 726 - (i + 1) * 15 + 8, { f: i ? font : bold, size: 9.5 }); });
   // Emisor / cliente
@@ -1696,7 +1746,7 @@ async function pdf(id) {
   y -= 26; const desc = wrap(f.concepto, 215); desc.forEach((l, i) => T(l, cols[0], y - i * 12));
   T(`${TER[p.terapia]}${a ? ` · ${a.dur} min · ${DESP[a.desp]}` : ""}`, cols[0], y - desc.length * 12, { size: 8, c: soft });
   const profL = wrap(nom(s), 88); profL.forEach((l, i) => T(l, cols[1], y - i * 12));
-  R("1", cols[2], y); R(e(f.base), cols[3], y); R(e(f.base), cols[4], y);
+  R(String(f.bono || 1), cols[2], y); R(e(f.base / (f.bono || 1)), cols[3], y); R(e(f.base), cols[4], y);
   y -= Math.max(desc.length * 12 + 14, profL.length * 12 + 6, 28); pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: .8, color: line });
   // Totales
   y -= 22; const tx = W - M - 210;
@@ -1855,7 +1905,9 @@ document.addEventListener("click", e => {
   if ("bankall" in d) return act(() => { const ms = bank.movs.filter(m => m.match && m.estado !== "ok"); let n = 0; for (const m of ms) { m.match = matchMov(m); if (m.match && conciliar(m)) n++; } return `${n} cobros conciliados y facturados.`; });
   if (d.mes !== undefined) { factState.mes = d.mes === "0" ? monthOf(today()) : shiftMonth(factState.mes, +d.mes); render(); return; }
   if (d.consent) return act(() => { const p = patById(+d.consent); if (!canAdmin(u, p)) throw new DomainError("Sin permiso."); p.consent = !p.consent; p.consentFecha = p.consent ? today() : null; return p.consent ? "Consentimiento informado registrado como firmado." : "Consentimiento marcado como pendiente."; });
-  if (d.bono) return act(() => { const p = patById(+d.bono); if (!canAdmin(u, p)) throw new DomainError("Sin permiso."); const n = +$("#bonoSel").value; p.bonoTotal = n; p.bonoRest = n; return n ? `Nuevo bono de ${n} sesiones.` : "Bono eliminado."; });
+  if (d.bono) return act(() => { const p = patById(+d.bono); if (!canAdmin(u, p)) throw new DomainError("Sin permiso."); const n = +$("#bonoSel").value; if (!n) { p.bonoTotal = 0; p.bonoRest = 0; return "Bono quitado."; }
+    const f = venderBono(S, p, n, $("#bonoMet").value); return `Bono de ${n} sesiones vendido (${eur(f.total)}, ${MET[f.metodo]}). Factura ${f.numero} emitida.`; });
+  if (d.rectif) return act(() => { if (!verFact(u)) throw new DomainError("Solo Dirección puede emitir facturas rectificativas."); const r = rectificar(+d.rectif, ($("#rectMot")?.value || "").trim()); location.hash = `factura-${r.id}`; return `Factura rectificativa ${r.numero} emitida.`; });
   if (d.equipo) return act(() => { const p = patById(+d.equipo); if (!isDir(u) && p.psi !== u.id) throw new DomainError("Solo Dirección o el psicólogo principal pueden derivar o compartir."); const nuevo = +$("#eqPsi").value; p.psi = nuevo; p.compartido = [...document.querySelectorAll(".eqC:checked")].map(x => +x.value).filter(x => x !== nuevo); return "Equipo terapéutico actualizado."; });
 });
 document.addEventListener("submit", e => {
