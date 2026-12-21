@@ -157,6 +157,7 @@ body.locked>header,body.locked>main,body.locked>.foot,body.locked #mic,body.lock
 #login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--pri) 14%,var(--bg)),var(--bg) 60%)}
 .login-card{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px 30px;text-align:center;box-shadow:0 24px 60px -24px rgba(50,40,30,.35);display:grid;gap:12px}
 .login-card h1{font-size:28px;margin:4px 0 0}.login-card p{margin:0}.login-card .f{text-align:left}
+.lg-rec{display:flex;gap:8px;align-items:center;font-size:13px;text-align:left;color:var(--muted,#666);cursor:pointer}.lg-rec input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--pri)}
 .login-logo{width:84px;height:84px;object-fit:contain;margin:0 auto}
 .lg-err{color:#b4533a;min-height:20px;font-size:14px}
 #logoutBtn{margin-left:8px}

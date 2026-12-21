@@ -1847,15 +1847,27 @@ document.title = `${CENTRO.nombre} · Gestión`;
 $(".brand-t b").textContent = CENTRO.nombre; $(".brand-t small").textContent = `${CENTRO.lugar} · gestión${window.BRAND ? "" : " (demo)"}`;
 if (CENTRO.logo) { const img = Object.assign(document.createElement("img"), { src: CENTRO.logo, alt: "", className: "logo-img" }); $(".brand .logo").replaceWith(img); }
 if (window.BRAND?.color) document.documentElement.style.setProperty("--pri", CENTRO.color);
-// Pantalla de acceso (solo si brand.js define usuarios). La sesión dura mientras la pestaña esté abierta.
+// Pantalla de acceso (solo si brand.js define usuarios). Por defecto la sesión dura mientras la pestaña esté abierta;
+// con "Mantener la sesión iniciada" se recuerda en este dispositivo durante 30 días (hasta pulsar "Salir").
 const ACCESO = window.BRAND?.acceso;
+const RECUERDA_DIAS = 30;
+function authGuardado() {
+  try {
+    const s = sessionStorage.getItem("pl-auth"); if (s && ACCESO[s]) return s;
+    const r = JSON.parse(localStorage.getItem("pl-auth-rec") || "null");
+    if (r && ACCESO[r.u] && r.hasta > Date.now()) return r.u;
+    localStorage.removeItem("pl-auth-rec");
+  } catch {}
+  return null;
+}
 function lockScreen() {
   document.body.classList.add("locked");
   const box = document.createElement("div"); box.id = "login"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Acceso");
   box.innerHTML = `<form id="loginForm" class="login-card">${CENTRO.logo ? `<img src="${esc(CENTRO.logo)}" alt="" class="login-logo">` : ""}
     <h1>${esc(CENTRO.nombre)}</h1><p class="muted">Programa de gestión del centro · acceso privado</p>
-    <label class="f">Usuario<input id="lgU" autocomplete="username" autocapitalize="none" required autofocus></label>
-    <label class="f">Contraseña<input id="lgP" type="password" autocomplete="current-password" required></label>
+    <label class="f">Usuario<input id="lgU" name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
+    <label class="f">Contraseña<input id="lgP" name="password" type="password" autocomplete="current-password" required></label>
+    <label class="lg-rec"><input id="lgR" type="checkbox" checked> Mantener la sesión iniciada en este dispositivo</label>
     <p id="lgErr" class="lg-err" aria-live="polite"></p><button class="btn" style="width:100%">Entrar</button>
     <p class="muted small" style="margin:14px 0 0">${esc(CENTRO.razon)}</p></form>`;
   document.body.append(box);
@@ -1864,17 +1876,22 @@ function lockScreen() {
     const u = norm($("#lgU").value).replace(/\s+/g, ""), pw = $("#lgP").value;
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${u}:${pw}`));
     const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
-    if (ACCESO[u]?.hash === hex) { try { sessionStorage.setItem("pl-auth", u); } catch {} unlock(u); }
+    if (ACCESO[u]?.hash === hex) {
+      try { sessionStorage.setItem("pl-auth", u); if ($("#lgR").checked) localStorage.setItem("pl-auth-rec", JSON.stringify({ u, hasta: Date.now() + RECUERDA_DIAS * 864e5 })); } catch {}
+      // Pide al navegador (Chrome, Edge, Android) que ofrezca guardar la contraseña; Safari/Firefox lo detectan solos por el formulario.
+      try { if (window.PasswordCredential && navigator.credentials) await navigator.credentials.store(new PasswordCredential({ id: u, password: pw, name: ACCESO[u]?.nombre || u })); } catch {}
+      unlock(u);
+    }
     else { $("#lgErr").textContent = "Usuario o contraseña incorrectos."; $("#lgP").value = ""; $("#lgP").focus(); }
   }, true);
 }
 function unlock(u) {
   $("#login")?.remove(); document.body.classList.remove("locked"); AUTH = u;
   if (ACCESO[u]?.id) { userId = ACCESO[u].id; try { localStorage.setItem("pl-user", userId); } catch {} agendaState.filtro = null; }
-  if (!$("#logoutBtn")) { const b = Object.assign(document.createElement("button"), { id: "logoutBtn", type: "button", className: "btn sm out", textContent: "Salir" }); b.onclick = () => { vp.hidden = true; try { sessionStorage.removeItem("pl-auth"); } catch {} location.hash = "inicio"; location.reload(); }; $(".top-in").append(b); }
+  if (!$("#logoutBtn")) { const b = Object.assign(document.createElement("button"), { id: "logoutBtn", type: "button", className: "btn sm out", textContent: "Salir" }); b.onclick = () => { vp.hidden = true; try { sessionStorage.removeItem("pl-auth"); localStorage.removeItem("pl-auth-rec"); navigator.credentials?.preventSilentAccess?.(); } catch {} location.hash = "inicio"; location.reload(); }; $(".top-in").append(b); }
   render();
 }
-if (ACCESO) { let u = null; try { u = sessionStorage.getItem("pl-auth"); } catch {} if (u && ACCESO[u]) unlock(u); else lockScreen(); }
+if (ACCESO) { const u = authGuardado(); if (u) unlock(u); else lockScreen(); }
 render(); vpNote(); setSave("cargando datos guardados…");
 // Fuera de Claude (p. ej. GitHub Pages) se usan equivalentes del navegador:
 // dictado con Web Speech API, guardado en localStorage y descarga directa de archivos.

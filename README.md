@@ -10,6 +10,7 @@ Se abre en el navegador, sin instalar nada.
 
 1. Abre el enlace de la demo en **Chrome o Edge** (ordenador o móvil Android).
 2. **Entra con tu usuario y contraseña** (te los facilita el centro): `secretaria`, `anamaria`, `esther`, `maria`, `raquel` o `sara`.
+   Deja marcada la casilla **«Mantener la sesión iniciada en este dispositivo»** y no tendrás que volver a escribirla durante 30 días (salvo que pulses **Salir**). El navegador también ofrecerá **guardar la contraseña**. En ordenadores compartidos, desmárcala.
    Cada persona entra directamente en su perfil; para cambiar de persona, pulsa **Salir** arriba a la derecha.
 3. Pulsa el **micrófono** (abajo a la derecha) o **Ctrl+M**, habla con naturalidad y calla un segundo.
    La primera vez el navegador te pedirá permiso para usar el micrófono.
