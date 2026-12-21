@@ -31,7 +31,16 @@ En la pestaña **Ayuda** tienes todas las frases de ejemplo: haz clic en cualqui
 | Pendientes de cobro | «¿Qué hay pendiente de cobro?» |
 | Facturación del mes | «¿Cuánto ha facturado cada psicóloga este mes?» · «¿Cuánto hemos facturado en noviembre?» |
 | Nota clínica (como psicóloga) | «Añade nota de sesión para Laura: trabajamos respiración diafragmática» |
+| Resumen del día (lo dice en voz alta) | «Buenos días, ¿cómo va el día?» · «Resumen de mañana» · «Resumen de la semana» |
+| Recordatorios por WhatsApp | «Prepara los recordatorios de mañana» → un botón por paciente con el mensaje ya escrito, y «Marcar todas como confirmadas» |
+| Alta de paciente | «Da de alta a Lucía Pérez Gómez, teléfono 600 111 222, con Esther» · «Alta de un niño, Hugo Díaz Vega, con María, su madre es Elena Vega…» |
+| Abrir pantallas | «Abre la agenda de Raquel» · «Abre la ficha de Laura» · «Abre el banco» |
+| Cierre de caja *(Dirección)* | «¿Cuánto hemos cobrado hoy?» · «Cierre de caja de ayer» (desglosado por Bizum, efectivo, tarjeta…) |
+| Facturar todo lo cobrado *(Dirección)* | «Factura todas las cobradas» (tarjeta con número de facturas, importe y numeración) |
+| Descargas *(Dirección)* | «Descarga la liquidación del mes pasado» · «Exporta las facturas de este mes a Excel» · «Descarga la factura de Carlos» |
+| No sé qué decir | «¿Qué puedo decir?» |
 
+Si una cita cae en **festivo de León** (nacional, autonómico o local) avisa antes de confirmar.
 Si hay **choque de horario** (despacho ocupado o la psicóloga ya tiene cita) no deja confirmar y ofrece, con un clic, otros despachos u horas libres.
 
 ## Cambios de cita
