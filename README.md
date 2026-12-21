@@ -42,9 +42,28 @@ En la pestaña **Ayuda** tienes todas las frases de ejemplo: haz clic en cualqui
 | Lista de espera | «Apunta en lista de espera a Elena Soto Prieto, teléfono 699 888 777, los lunes por la tarde» · «Apunta a Laura en lista de espera por las mañanas» · «¿Quién hay en lista de espera?» · «Quita a Jorge Prieto de la lista de espera» |
 | Urgencias | «Laura necesita una cita urgente» · «¿Qué huecos de urgencia quedan?» |
 
+## Asistente telefónico (simulación)
+
+En la pestaña **Teléfono** se puede «llamar al centro» y hablar con **Lucía**, la asistente virtual (voz femenina en español; la voz exacta depende del navegador y del ordenador). Es una **simulación dentro de la demo**: todavía no hay un número de teléfono real conectado.
+- Se presenta como asistente automática y recuerda desde el principio el **112** y el **024**.
+- Reconoce si quien llama es paciente del centro.
+- Ofrece y **reserva huecos de urgencia**, **anula citas**, recoge **peticiones de primera cita** y **mensajes**.
+- Si detecta **riesgo** (ideas de suicidio, autolesión, violencia), no conversa sobre ello: deriva al 024 o al 112 y deja un **aviso prioritario** a su psicóloga.
+- No hace terapia ni da consejos clínicos.
+- Cada llamada deja un aviso en **Inicio** y en el **resumen del día**, con un botón para devolver la llamada y otro para marcarla como atendida.
+
+## Cierres de agenda
+
+Para vacaciones, asuntos personales, formación o bajas, por días completos o por horas, de una profesional o de todo el centro. Se pueden poner en **Equipo** o por voz:
+- «Cierra mi agenda del 28 de diciembre al 2 de enero por vacaciones»
+- «Cierra el centro el 31 de diciembre»
+- «¿Quién está de vacaciones?»
+
+Mientras una agenda está cerrada no se pueden dar citas en ella, ni desde la lista de espera ni como urgencia. Si ya había citas en esas fechas, la aplicación las enseña con un botón de WhatsApp para avisar a cada paciente y otro para moverlas; no se cancela nada solo. Cada profesional cierra su propia agenda; Dirección y Secretaría, cualquiera. El motivo «asuntos personales» o «baja» solo lo ven la propia profesional y Dirección.
+
 ## Lista de espera y huecos de urgencia
 
-- **Huecos de urgencia.** Cada psicóloga tiene **dos huecos a la semana reservados** para urgencias o pacientes que necesitan atención rápida (en total, dos cada día laborable). Se ven **rayados** en la agenda y en la ficha de cada una en «Equipo».
+- **Huecos de urgencia.** **Cada profesional elige sus propios huecos de urgencia** (en «Equipo», en su ficha, o por voz: «Pon mi hueco de urgencia los martes a las 13»). La demo arranca con dos por psicóloga como ejemplo. Se ven **rayados** en la agenda y en la ficha de cada una en «Equipo».
   - Las citas normales y la lista de espera **no los ocupan**. Si alguien intenta usarlos, la tarjeta avisa.
   - «Cita urgente para X» busca primero el hueco de urgencia de su psicóloga. Si el primero está a más de 48 h, propone el de otra psicóloga con esa especialidad.
   - La tarjeta recuerda el **112** y el **024** (línea de atención a la conducta suicida).

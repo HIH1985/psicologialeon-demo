@@ -171,3 +171,16 @@ body.locked>header,body.locked>main,body.locked>.foot,body.locked #mic,body.lock
 .urg-key{display:inline-block;width:18px;height:12px;border-radius:3px;border:1px dashed rgba(196,116,116,.7);background:repeating-linear-gradient(135deg,rgba(196,116,116,.18) 0 4px,transparent 4px 8px)}
 .list li.esp{align-items:flex-start;gap:10px}
 .fest{font-size:10px;color:#b4533a;text-transform:uppercase;letter-spacing:.06em;margin-top:-2px}
+.urg-ed{margin:10px 0;padding:10px 12px;border:1px dashed rgba(196,116,116,.55);border-radius:12px;background:rgba(196,116,116,.05)}
+.urg-ed select,.urg-ed input{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:14px}
+.cierre{position:absolute;left:0;right:0;z-index:2;border-radius:6px;background:repeating-linear-gradient(135deg,rgba(80,80,80,.14) 0 7px,rgba(80,80,80,.05) 7px 14px);border:1px solid rgba(80,80,80,.25);font-size:11px;color:#555;padding:3px 6px;overflow:hidden;pointer-events:none}
+
+.tel-av{width:56px;height:56px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font:600 24px Fraunces,serif;flex:none}
+.tel-av.on{box-shadow:0 0 0 6px color-mix(in srgb,var(--pri) 25%,transparent);animation:telp 1.6s infinite}
+@keyframes telp{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--pri) 8%,transparent)}}
+.tel-log{margin-top:14px;max-height:420px;min-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--soft);border-radius:14px}
+.tel-b{max-width:82%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.4}
+.tel-b.a{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+.tel-b.c{align-self:flex-end;background:color-mix(in srgb,var(--pri) 18%,var(--card))}
+#telIn{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:inherit}
+.tel-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:18px;align-items:start}@media(max-width:900px){.tel-grid{grid-template-columns:1fr}}
