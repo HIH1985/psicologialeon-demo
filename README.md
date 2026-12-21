@@ -33,9 +33,23 @@ En la pestaña **Ayuda** tienes todas las frases de ejemplo: haz clic en cualqui
 
 Si hay **choque de horario** (despacho ocupado o la psicóloga ya tiene cita) no deja confirmar y ofrece, con un clic, otros despachos u horas libres.
 
+## Cambios de cita
+
+- **Por voz**: «Mueve la cita de Andrés del jueves al viernes a las 18». Si choca, propone los huecos libres más cercanos.
+- **Desde la agenda**: pulsa la cita › «Cambiar día, hora o despacho», con aviso de choques en el momento.
+- Una cita confirmada que se mueve vuelve a «Programada». Las canceladas quedan en el historial y liberan el hueco.
+
+## Cobros y conciliación bancaria
+
+En **Facturación › Conciliación bancaria** se importa el extracto del banco en CSV (fecha; concepto; importe).
+La aplicación casa cada Bizum, transferencia o liquidación de TPV con su sesión pendiente por **importe + nombre del paciente o tutor**
+(o por nº de factura) y, con un clic, la marca como cobrada y emite la factura. Lo que no encaja queda señalado para revisarlo a mano.
+Prueba con «Cargar movimientos de ejemplo».
+
 ## Privacidad entre perfiles
 
 - **Secretaría / Dirección**: agenda de todo el centro, datos administrativos, cobros y facturación. **No ve las notas clínicas.**
+- **Ana María (directora)**: como Dirección ve agenda, cobros y facturación de todo el centro, pero las notas clínicas solo de sus pacientes.
 - **Cada psicóloga**: sus pacientes y los compartidos con ella, sus notas clínicas privadas y su propia facturación.
   De las citas de compañeras solo ve el hueco ocupado, sin nombre.
 - Los pacientes se pueden **derivar o compartir** desde su ficha.
@@ -44,7 +58,7 @@ Si hay **choque de horario** (despacho ocupado o la psicóloga ya tiene cita) no
 
 - **Numeración correlativa** por año: 2026-001, 2026-002…
 - **Exentas de IVA** por defecto (art. 20.Uno.3º Ley 37/1992). Para servicios no sanitarios se marca «+IVA» (21%).
-- Se emiten al cobrar una sesión (por voz o desde la agenda) o desde **Facturación › Sesiones sin factura**.
+- **Cuándo se emiten**: al registrar el cobro (opción por defecto), al conciliar con el banco o al cierre de mes con «Facturar todas las cobradas». Nunca antes de cobrar.
   Para menores, la factura va a nombre del **tutor legal**.
 - **PDF A4** con el membrete del centro: NIF, domicilio, registro mercantil y sanitario, nº de colegiada, mención de exención y cláusula RGPD.
 - Pagos: Bizum, efectivo, transferencia y tarjeta. Exportación **CSV** (Excel) de facturas y de la **liquidación por psicóloga**.

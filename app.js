@@ -231,7 +231,7 @@ const unbilled = psi => S.appts.filter(a => a.estado === "REALIZADA" && !a.invoi
 let userId = 1;
 try { userId = Number(localStorage.getItem("pl-user")) || 1; } catch {}
 const me = () => staffById(userId) || S.staff[0];
-const isDir = u => u.rol === "direccion";
+const isDir = u => u.rol === "direccion" || !!u.direccion;
 const careTeam = (u, p) => u.rol === "psicologo" && (p.psi === u.id || p.compartido.includes(u.id));
 const canClinical = careTeam;
 const canAdmin = (u, p) => isDir(u) || careTeam(u, p);
@@ -445,7 +445,7 @@ function resolve(it, engine, heard) {
   }
   if (it.type === "nota_sesion") {
     const { p, error } = findPat(it.paciente); if (!p) return err(engine, heard, error);
-    if (!canClinical(u, p)) return err(engine, heard, `Las notas clínicas de ${p.nombre} son privadas de su psicólogo/a asignado/a.${isDir(u) ? " Dirección no puede añadir notas clínicas: cambia la sesión arriba a " + staffById(p.psi).etiqueta + "." : ""}`);
+    if (!canClinical(u, p)) return err(engine, heard, `Las notas clínicas de ${p.nombre} son privadas de su psicólogo/a asignado/a.${u.rol === "direccion" ? " Dirección no puede añadir notas clínicas: cambia la sesión arriba a " + staffById(p.psi).etiqueta + "." : ""}`);
     const texto = cap((it.contenido || "").trim()); if (!texto) return err(engine, heard, "No he captado el contenido de la nota.");
     const hoyA = findPatientAppt(p.id, today());
     return { type: "confirm", engine, heard, intent: it, title: "Nota de sesión (privada)", action: { kind: "nota", data: { patientId: p.id, texto } },
@@ -593,6 +593,7 @@ function render() {
   else if (v === "facturacion") main.innerHTML = vFact();
   else if (v.startsWith("factura-")) main.innerHTML = vFactura(+v.slice(8));
   else if (v === "ayuda") main.innerHTML = vAyuda();
+  else if (v === "equipo") main.innerHTML = vEquipo();
   else main.innerHTML = vInicio();
   if (v === "agenda") checkForm();
 }
@@ -608,7 +609,7 @@ function vInicio() {
   const prox = citasHoy.find(c => c.inicio >= ahora), h = new Date().getHours();
   const equipoHoy = between(hoy, hoy).filter(c => c.estado !== "CANCELADA");
   const stat = (l, n, hint, col) => `<div class="card stat"><div class="l">${l}</div><div class="n tab" ${col ? `style="color:${col}"` : ""}>${n}</div>${hint ? `<div class="muted small">${hint}</div>` : ""}</div>`;
-  return `${flashHTML()}<div class="ph"><div><h1>${h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches"}, ${dir ? "equipo de Dirección" : esc(u.nombre)}</h1><p>${cap(fLarga(hoy))}</p></div></div>
+  return `${flashHTML()}<div class="ph"><div><h1>${h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches"}, ${u.rol === "direccion" ? "equipo de Dirección" : esc(u.nombre)}</h1><p>${cap(fLarga(hoy))}</p></div></div>
   <div class="grid g4">
     ${stat(dir ? "Citas hoy en el centro" : "Tus citas hoy", citasHoy.length, prox ? `Próxima a las ${prox.inicio.slice(11)}` : "Sin más citas hoy")}
     ${stat("Citas esta semana", sem.length, `${sem.filter(c => c.estado === "REALIZADA").length} realizadas`)}
@@ -634,6 +635,19 @@ function vInicio() {
   </div>`;
 }
 
+// ---- Equipo
+function vEquipo() {
+  const hoy = today(), lun = startOfWeek(hoy);
+  return `<div class="ph"><div><h1>Equipo</h1><p>${esc(CENTRO.nombre)} · ${psicologos().length} profesionales</p></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${psicologos().map(s => {
+    const pac = S.patients.filter(p => p.psi === s.id || p.compartido.includes(s.id)).length, sem = between(lun, addDays(lun, 6), s.id).filter(c => c.estado !== "CANCELADA").length;
+    return `<div class="card" style="border-top:4px solid ${esc(s.color)}"><div class="row" style="flex-wrap:nowrap;gap:12px"><span style="width:52px;height:52px;border-radius:50%;background:${esc(s.color)};color:#fff;display:grid;place-items:center;font:600 18px Fraunces,serif;flex:none">${esc(ini(s))}</span>
+      <div><h2 style="margin:0">${esc(nom(s))}</h2><div class="muted small">${esc(s.esp)}${s.col ? ` · <span style="white-space:nowrap">Nº col. ${esc(s.col)}</span>` : ""}</div></div></div>
+      ${s.bio ? `<p class="small" style="margin:12px 0">${esc(s.bio)}</p>` : ""}
+      <div class="row small muted" style="gap:14px;margin-top:8px"><span>👥 ${sp(pac, "paciente", "pacientes")}</span><span>📅 ${sp(sem, "cita esta semana", "citas esta semana")}</span>${s.direccion ? `<span class="badge b-CONFIRMADA">Dirección</span>` : ""}</div>
+      <div class="row" style="margin-top:12px"><button class="btn sm sec" data-verag="${s.id}">Ver su agenda</button></div></div>`; }).join("")}</div>`;
+}
+
 // ---- Ayuda
 function vAyuda() {
   const say = t => `<button class="ex" data-say="${esc(t)}" style="display:inline-block;width:auto;margin:3px 0">«${esc(t)}»</button>`;
@@ -649,13 +663,23 @@ function vAyuda() {
     <h3>Consultas</h3><p>${say(`¿Qué citas tiene hoy ${staffById(2).nombre}?`)} ${say("¿Qué citas hay el jueves?")} ${say("¿Cuándo tiene cita Laura?")} ${say("¿Está libre el despacho 2 mañana a las 5?")} ${say(`¿Qué huecos tiene ${staffById(6).nombre} mañana?`)}</p>
     <h3>Cobros y facturación</h3><p>${say("Marca como pagada por Bizum la sesión de hoy de Laura y genera la factura")} ${say("Teresa me ha hecho un bizum")} ${say("¿Qué hay pendiente de cobro?")} ${say("¿Cuánto ha facturado cada psicólogo este mes?")} ${say("¿Cuánto hemos facturado en noviembre?")}</p>
     <h3>Historia clínica <span class="muted small">(entra como psicólogo/a)</span></h3><p>${say("Añade nota de sesión para Laura: trabajamos respiración diafragmática")} ${say("Apunta en la historia de Paula que ha mejorado con los exámenes")}</p></div>
-  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">3 · Facturas</h2><ul>
+  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">3 · Cambios de cita</h2><ul>
+    <li><b>Por voz</b>: «Mueve la cita de Andrés del jueves al viernes a las 18». Si la hora choca, propone los huecos libres más cercanos de esa psicóloga.</li>
+    <li><b>Desde la agenda</b>: pulsa la cita y usa «Cambiar día, hora o despacho»; avisa en el momento si el despacho o la psicóloga están ocupados.</li>
+    <li>Una cita confirmada que se mueve vuelve a «Programada» para confirmarla de nuevo con el paciente. Las canceladas quedan en el historial (tachadas) y liberan el hueco.</li>
+    <li>Estados: Programada → Confirmada → Realizada (descuenta bono) · Cancelada · No asistió.</li></ul></div>
+  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">4 · Cobros y conciliación con el banco</h2><ul>
+    <li>Cada sesión realizada queda <b>pendiente de cobro</b> hasta que se registra el pago (por voz, desde la agenda o desde el banco).</li>
+    <li>En <b>Facturación › Conciliación bancaria</b> se importa el extracto del banco (CSV). La aplicación casa cada Bizum, transferencia o liquidación de TPV con su sesión por <b>importe y nombre</b> del paciente o tutor (o por nº de factura) y la marca como cobrada y facturada con un clic.</li>
+    <li>Los movimientos sin coincidencia se quedan señalados para revisarlos a mano.</li></ul></div>
+  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">5 · Facturas</h2><ul>
+    <li><b>¿Cuándo se emiten?</b> En el momento del cobro (opción por defecto al cobrar), al conciliar con el banco, o al cierre de mes con «Facturar todas las cobradas». Nunca antes de cobrar, para no anular facturas de sesiones que no se pagan.</li>
     <li><b>Numeración correlativa</b> por año (${today().slice(0, 4)}-001, ${today().slice(0, 4)}-002…), sin saltos, como exige Hacienda.</li>
     <li><b>Exentas de IVA</b> por defecto (art. 20.Uno.3º Ley 37/1992, asistencia sanitaria). Si es un servicio no sanitario (un informe pericial, un taller…) marca <b>+IVA</b> y se aplica el 21%.</li>
     <li>Se emiten al <b>cobrar</b> una sesión (por voz o desde la agenda) o desde <b>Facturación › Sesiones sin factura</b>. Para menores, la factura sale a nombre del <b>tutor legal</b>.</li>
     <li>Cada factura se descarga en <b>PDF A4</b> con el membrete del centro, los datos fiscales, el número de colegiado del profesional, la mención de exención y la cláusula de protección de datos.</li>
     <li>Métodos de pago: Bizum, efectivo, transferencia y tarjeta. Exportación a <b>CSV</b> (abre en Excel) de las facturas del mes y de la <b>liquidación por psicólogo</b>.</li></ul></div>
-  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">4 · Pacientes</h2><ul>
+  <div class="card" style="margin-top:14px"><h2 style="margin-top:0">6 · Pacientes</h2><ul>
     <li>Tipos de terapia: Adultos, Niños y Adolescentes (con tutor legal obligatorio), Parejas y Familias, Consagrados y EMDR.</li>
     <li><b>Consentimiento informado</b>: aviso si falta al dar una cita. <b>Bonos</b>: se descuenta una sesión al marcarla como realizada y avisa cuando quedan pocas.</li>
     <li><b>Derivar o compartir</b> un paciente con otro psicólogo desde su ficha: el compartido también accede a la historia clínica.</li></ul></div>
@@ -717,6 +741,9 @@ function vDetalle(a) {
     ${!vis ? `<div class="lock" style="margin-top:14px">🔒 Cita de otro profesional. Los datos del paciente son privados.</div>` : `
     <div class="row" style="margin:14px 0">${badge(a.estado)}<span class="muted small">${TER[a.terapia]} · ${eur(a.precio)}</span>${a.pagado ? `<span class="badge b-REALIZADA">Pagada · ${MET[a.metodo] || ""}</span>` : `<span class="badge b-warn">Sin cobrar</span>`}${a.invoiceId ? `<a class="small" href="#factura-${a.invoiceId}">Ver factura</a>` : ""}</div>
     <div class="muted small" style="margin-bottom:6px">Cambiar estado</div><div class="row">${ESTADOS.filter(e => e !== a.estado).map(e => `<button class="btn sm ${e === "CANCELADA" ? "out danger" : "sec"}" data-estado="${e}" data-id="${a.id}">${EST[e]}</button>`).join("")}</div>
+    ${a.estado !== "REALIZADA" && a.estado !== "NO_ASISTIO" ? `<form id="movForm" data-id="${a.id}" style="margin-top:16px"><div class="muted small" style="margin-bottom:6px">Cambiar día, hora o despacho</div>
+      <div class="row" style="flex-wrap:nowrap;gap:6px"><input type="date" id="mvF" value="${a.inicio.slice(0, 10)}" aria-label="Día"><input type="time" id="mvH" step="900" value="${a.inicio.slice(11)}" style="max-width:112px" aria-label="Hora"><select id="mvD" style="max-width:110px" aria-label="Despacho">${DESPACHOS.map(d => `<option value="${d}" ${d === a.desp ? "selected" : ""}>${d === "ONLINE" ? "Online" : d}</option>`).join("")}</select></div>
+      <div class="row" style="margin-top:6px;flex-wrap:nowrap"><span id="mvCheck" class="small"></span><button class="btn sm sec" style="margin-left:auto">Mover cita</button></div></form>` : ""}
     ${canBill(u, a.psi) && !a.pagado && a.estado !== "CANCELADA" ? `<div style="margin-top:16px"><div class="muted small" style="margin-bottom:6px">Registrar pago</div><div class="row" style="flex-wrap:nowrap"><select id="payMet">${METODOS.map(m => `<option value="${m}">${MET[m]}</option>`).join("")}</select><button class="btn" data-pay="${a.id}">Cobrar</button></div>
       <label class="row small" style="margin-top:8px"><input type="checkbox" id="payFac" checked style="width:auto;min-height:0"> Generar factura (exenta de IVA)</label></div>` : ""}`}
   </div>`;
@@ -781,7 +808,7 @@ function vPaciente(id) {
   <div class="grid g3">
     <div class="grid" style="align-content:start">
       <div class="card"><h2>Historia clínica</h2><p class="muted small" style="margin:2px 0 12px">Privada: solo visible para el psicólogo/a asignado/a.</p>
-      ${!clin ? `<div class="lock">🔒 ${isDir(u) ? "Dirección/Administración no tiene acceso a las notas clínicas. Puedes gestionar agenda, pagos y datos administrativos." : "Las notas clínicas de este paciente pertenecen a otro profesional."}</div>` : `
+      ${!clin ? `<div class="lock">🔒 ${u.rol === "direccion" ? "Dirección/Administración no tiene acceso a las notas clínicas. Puedes gestionar agenda, pagos y datos administrativos." : "Las notas clínicas de este paciente pertenecen a otro profesional."}</div>` : `
         <form id="noteForm" data-pid="${p.id}"><textarea id="noteTxt" required placeholder="Nota de la sesión… (o díctala: «Añade nota de sesión para…»)"></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm">Guardar nota</button></div></form>
         <div class="grid" style="gap:10px;margin-top:12px">${notas.map(n => `<div class="note"><span class="muted small">${fCorta(n.fecha)} · ${esc(staffById(n.autor)?.nombre)}</span><p>${esc(n.texto)}</p></div>`).join("") || `<p class="muted">Sin notas todavía.</p>`}</div>`}</div>
       <div class="card"><h2>Citas</h2><div class="scroll"><table><tbody>${[...fut, ...pas].map(c => { const ss = staffById(c.psi);
@@ -824,12 +851,67 @@ function vFact() {
     <div class="card"><h2>Facturas emitidas</h2><p class="muted small">Numeración correlativa por año. Exentas de IVA salvo servicios no sanitarios.</p><div class="scroll"><table style="min-width:520px"><thead><tr><th>Nº</th><th>Fecha</th><th>Cliente</th><th>Pago</th><th class="r">Total</th><th></th></tr></thead><tbody>
       ${facts.map(f => `<tr><td class="tab"><b>${f.numero}</b></td><td class="tab">${fCorta(f.fecha)}</td><td><span class="row" style="gap:6px;flex-wrap:nowrap">${dotc(staffById(f.psi).color)}${esc(f.cliente)}</span></td><td class="muted">${MET[f.metodo] || "—"}</td><td class="r tab">${eur(f.total)}${f.exenta ? "" : `<div class="muted small">IVA ${f.iva}%</div>`}</td><td class="r"><a href="#factura-${f.id}">Ver</a> · <button class="linkbtn" style="color:var(--pri)" data-pdf="${f.id}">PDF</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">Sin facturas este mes.</td></tr>`}
     </tbody></table></div></div>
-    <div class="card"><h2>Sesiones sin factura</h2><p class="muted small">Realizadas y sin factura emitida.</p><div class="grid" style="gap:10px;max-height:620px;overflow-y:auto">
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>Sesiones sin factura</h2>${pend.some(a => a.pagado) ? `<button class="btn sm ${factAll ? "" : "sec"}" data-factall>${factAll ? `¿Emitir ${pend.filter(a => a.pagado).length} facturas? Pulsa otra vez` : "Facturar todas las cobradas"}</button>` : ""}</div><p class="muted small">Realizadas y sin factura emitida.</p><div class="grid" style="gap:10px;max-height:620px;overflow-y:auto">
       ${pend.slice(0, 30).map(a => { const p = patById(a.patientId), s = staffById(a.psi);
         return `<div class="note"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><b>${esc(nom(p))}</b><div class="muted small">${fCorta(a.inicio)} · ${esc(s.nombre)} · ${a.pagado ? `pagada (${MET[a.metodo] || ""})` : "sin cobrar"}</div></div><span class="tab">${eur(a.precio)}</span></div>
         <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input class="fc" data-a="${a.id}" placeholder="Concepto (opcional)" style="min-height:36px;font-size:14px"><label class="row small" style="flex:none;gap:4px" title="Servicio no sanitario: IVA 21%"><input type="checkbox" class="fi" data-a="${a.id}" style="width:auto;min-height:0">+IVA</label><button class="btn sm" data-facturar="${a.id}">Facturar</button></div></div>`; }).join("") || `<p class="muted">Todo facturado.</p>`}
     </div></div>
-  </div>`;
+  </div>
+  ${dir ? vBanco() : ""}`;
+}
+// ---- Conciliación bancaria: importa movimientos (CSV del banco) y los casa con sesiones sin cobrar.
+let factAll = false;
+const bank = { movs: [], fichero: "" };
+const metodoDeConcepto = c => /bizum/.test(c) ? "BIZUM" : /(tpv|tarjeta|datafono|visa|mastercard)/.test(c) ? "TARJETA" : /(ingreso en efectivo|efectivo)/.test(c) ? "EFECTIVO" : "TRANSFERENCIA";
+function matchMov(m) {
+  if (m.estado === "ok" || m.importe <= 0) return null;
+  const n = norm(m.concepto), usados = new Set(bank.movs.filter(x => x !== m && x.match && x.estado !== "ok").map(x => x.match.id));
+  const f = S.invoices.find(f => !f.pagada && n.includes(f.numero)); if (f) { const a = apptById(f.apptId); if (a && !a.pagado) return a; }
+  const cands = S.appts.filter(a => a.estado === "REALIZADA" && !a.pagado && !usados.has(a.id) && Math.abs(a.precio - m.importe) < .01).map(a => {
+    const p = patById(a.patientId); const words = norm(`${nom(p)} ${p.tutor || ""}`).replace(/\(.*?\)/g, "").split(" ").filter(w => w.length > 2);
+    return { a, score: words.filter(w => new RegExp(`\\b${w}\\b`).test(n)).length * 10 - Math.abs(parseYMD(m.fecha) - parseYMD(a.inicio.slice(0, 10))) / 864e5 / 100 };
+  }).filter(x => x.score >= 10).sort((x, y) => y.score - x.score);
+  return cands[0]?.a || null;
+}
+function parseBankCSV(txt) {
+  const lines = txt.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
+  const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
+  const num = v => { v = String(v).replace(/[€\s"]/g, ""); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, "").replace(",", "."); return /^-?\d+(\.\d+)?$/.test(v) ? parseFloat(v) : NaN; };
+  const fecha = v => { let m = String(v).match(/(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${pad(+m[2])}-${pad(+m[1])}`; m = String(v).match(/(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : null; };
+  const out = [];
+  for (const l of lines) {
+    const cols = l.split(sep).map(c => c.replace(/^"|"$/g, "").trim()); const f = cols.map(fecha).find(Boolean); if (!f) continue;
+    const nums = cols.map(num).filter(x => !isNaN(x)); if (!nums.length) continue;
+    const concepto = cols.filter(c => isNaN(num(c)) && !fecha(c)).sort((a, b) => b.length - a.length)[0] || "";
+    out.push({ id: out.length + 1, fecha: f, concepto, importe: nums[0] });
+  }
+  return out;
+}
+function sampleMovs() {
+  const hoy = today(), pend = S.appts.filter(a => a.estado === "REALIZADA" && !a.pagado).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const movs = pend.map((a, i) => { const p = patById(a.patientId), quien = (p.tutor ? p.tutor.replace(/\s*\(.*\)/, "") : nom(p)).toUpperCase();
+    const f = addDays(a.inicio.slice(0, 10), 1) > hoy ? hoy : addDays(a.inicio.slice(0, 10), 1);
+    return { fecha: f, concepto: i % 2 ? `TRANSFERENCIA DE ${quien} CONCEPTO SESION PSICOLOGIA` : `BIZUM DE ${quien} SESION`, importe: a.precio }; });
+  movs.push({ fecha: addDays(hoy, -2), concepto: "RECIBO LUZ ENERGIA SL", importe: -84.2 }, { fecha: addDays(hoy, -1), concepto: "TRANSFERENCIA DE J. GARCIA", importe: 45 }, { fecha: hoy, concepto: "LIQUIDACION TPV 21/12", importe: 120 });
+  return movs.sort((a, b) => a.fecha.localeCompare(b.fecha)).map((m, i) => ({ ...m, id: i + 1 }));
+}
+function vBanco() {
+  bank.movs.forEach(m => { if (m.estado !== "ok") m.match = matchMov(m); });
+  const ing = bank.movs.filter(m => m.importe > 0), cas = ing.filter(m => m.match && m.estado !== "ok");
+  return `<div class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div><h2>Conciliación bancaria</h2><p class="muted small" style="margin:2px 0 0">Importa los movimientos del banco y la aplicación casa cada cobro (Bizum, transferencia, TPV) con su sesión pendiente.</p></div>
+    <div class="row"><label class="btn sm sec" style="cursor:pointer">⬆ Importar CSV del banco<input type="file" id="bankFile" accept=".csv,.txt" hidden></label><button class="btn sm out" data-bankdemo>Cargar movimientos de ejemplo</button></div></div>
+    ${bank.movs.length ? `<p class="small" style="margin:12px 0 6px">${esc(bank.fichero)}: ${bank.movs.length} movimientos · ${ing.length} ingresos · <b>${sp(cas.length, "coincidencia", "coincidencias")}</b> · ${ing.filter(m => !m.match && m.estado !== "ok").length} sin identificar
+      ${cas.length ? `<button class="btn sm" data-bankall style="margin-left:8px">✓ ${cas.length === 1 ? "Conciliar la coincidencia" : `Conciliar las ${cas.length} coincidencias`} y facturar</button>` : ""}</p>
+    <div class="scroll"><table style="min-width:640px"><thead><tr><th>Fecha</th><th>Concepto del banco</th><th class="r">Importe</th><th>Sesión que corresponde</th><th></th></tr></thead><tbody>
+    ${bank.movs.map(m => { const a = m.match, p = a && patById(a.patientId);
+      return `<tr><td class="tab">${fCorta(m.fecha)}</td><td class="small">${esc(m.concepto)}</td><td class="r tab" ${m.importe < 0 ? 'style="color:var(--muted)"' : ""}>${eur(m.importe)}</td>
+      <td class="small">${m.estado === "ok" ? `<span class="badge b-REALIZADA">Conciliado</span> ${esc(m.nota || "")}` : m.importe < 0 ? '<span class="muted">Gasto (no aplica)</span>' : a ? `${dotc(staffById(a.psi).color)} <b>${esc(nom(p))}</b> · ${citaCorta(a)} · ${MET[metodoDeConcepto(norm(m.concepto))]}` : '<span style="color:var(--warn)">Sin coincidencia: revisar a mano</span>'}</td>
+      <td class="r">${a && m.estado !== "ok" ? `<button class="btn sm sec" data-bankok="${m.id}">Conciliar</button>` : ""}</td></tr>`; }).join("")}
+    </tbody></table></div>` : `<p class="muted small" style="margin-top:12px">Sirve el extracto en CSV que descarga cualquier banco (fecha; concepto; importe). Prueba con «Cargar movimientos de ejemplo».</p>`}</div>`;
+}
+function conciliar(m) {
+  const a = m.match; if (!a || a.pagado) return null;
+  const r = markPaid(a.id, metodoDeConcepto(norm(m.concepto)), true); m.estado = "ok"; m.nota = `${nom(patById(a.patientId))}${r.f ? ` · factura ${r.f.numero}` : ""}`; return r;
 }
 function vFactura(id) {
   const f = S.invoices.find(x => x.id === id), u = me();
@@ -1031,6 +1113,7 @@ document.addEventListener("click", e => {
   if (d.vista) { st.vista = d.vista; st.sel = null; render(); return; }
   if (d.nav !== undefined) { st.fecha = d.nav === "0" ? today() : addDays(st.fecha, (+d.nav) * (st.vista === "semana" ? 7 : 1)); st.sel = null; render(); return; }
   if (d.filtro) { st.filtro = d.filtro; st.sel = null; render(); return; }
+  if (d.verag) { Object.assign(st, { filtro: d.verag, vista: "semana", sel: null }); location.hash = "agenda"; return; }
   if (d.day) { st.vista = "dia"; st.fecha = d.day; st.sel = null; render(); return; }
   if (d.appt) { st.sel = +d.appt; render(); return; }
   if ("close" in d) { st.sel = null; render(); return; }
@@ -1041,6 +1124,11 @@ document.addEventListener("click", e => {
   if (d.estado) return act(() => { const a = apptById(+d.id); if (!canSeeAppt(u, a, patById(a.patientId))) throw new DomainError("Sin permiso sobre esta cita."); setStatus(a.id, d.estado); return "Estado de la cita actualizado."; });
   if (d.pay) return act(() => { const a = apptById(+d.pay); if (!canBill(u, a.psi)) throw new DomainError("Sin permiso para cobrar esta sesión."); const r = markPaid(a.id, $("#payMet").value, $("#payFac").checked); return r.f ? `Pago registrado y factura ${r.f.numero} emitida.` : "Pago registrado."; });
   if (d.facturar) return act(() => { const a = apptById(+d.facturar); if (!canBill(u, a.psi)) throw new DomainError("Sin permiso para facturar esta sesión."); const conIva = document.querySelector(`.fi[data-a="${a.id}"]`).checked; const f = createInvoice(S, a.id, { iva: conIva ? 21 : 0, concepto: document.querySelector(`.fc[data-a="${a.id}"]`).value.trim() || undefined }); return `Factura ${f.numero} emitida${conIva ? " (con IVA 21%)" : " (exenta de IVA)"}.`; });
+  if ("factall" in d) { if (!factAll) { factAll = true; render(); setTimeout(() => { if (factAll) { factAll = false; if (view() === "facturacion") render(); } }, 6000); return; }
+    factAll = false; return act(() => { const scope = isDir(u) ? null : u.id; const lista = unbilled(scope).filter(a => a.pagado).sort((a, b) => a.inicio.localeCompare(b.inicio)); const fs = lista.map(a => createInvoice(S, a.id)); return fs.length ? `${fs.length} facturas emitidas (${fs[0].numero} a ${fs[fs.length - 1].numero}).` : "No había sesiones cobradas sin factura."; }); }
+  if ("bankdemo" in d) { bank.movs = sampleMovs(); bank.fichero = "Extracto de ejemplo"; render(); return; }
+  if (d.bankok) return act(() => { const m = bank.movs.find(x => x.id === +d.bankok); const r = conciliar(m); if (!r) throw new DomainError("Ese movimiento ya no tiene sesión pendiente."); return `Cobro conciliado: ${m.nota}.`; });
+  if ("bankall" in d) return act(() => { const ms = bank.movs.filter(m => m.match && m.estado !== "ok"); let n = 0; for (const m of ms) { m.match = matchMov(m); if (m.match && conciliar(m)) n++; } return `${n} cobros conciliados y facturados.`; });
   if (d.mes !== undefined) { factState.mes = d.mes === "0" ? monthOf(today()) : shiftMonth(factState.mes, +d.mes); render(); return; }
   if (d.consent) return act(() => { const p = patById(+d.consent); if (!canAdmin(u, p)) throw new DomainError("Sin permiso."); p.consent = !p.consent; p.consentFecha = p.consent ? today() : null; return p.consent ? "Consentimiento informado registrado como firmado." : "Consentimiento marcado como pendiente."; });
   if (d.bono) return act(() => { const p = patById(+d.bono); if (!canAdmin(u, p)) throw new DomainError("Sin permiso."); const n = +$("#bonoSel").value; p.bonoTotal = n; p.bonoRest = n; return n ? `Nuevo bono de ${n} sesiones.` : "Bono eliminado."; });
@@ -1052,6 +1140,7 @@ document.addEventListener("submit", e => {
   if (f.id === "vpForm") { const v = $("#vpInput").value; $("#vpInput").value = ""; if (lastRes?.type === "confirm" && lastRes.action && (!v.trim() || isYes(v) && norm(v).split(" ").length <= 2)) return confirmAction();
     if (lastRes?.type === "confirm" && isNo(v) && norm(v).split(" ").length <= 2) return cancelAction(); runCommand(v); return; }
   if (f.id === "ncForm") return act(() => { const a = createAppt({ patientId: +$("#ncPat").value, psi: +$("#ncPsi").value, inicio: `${$("#ncFecha").value}T${$("#ncHora").value}`, dur: +$("#ncDur").value, desp: $("#ncDesp").value }); agendaState.fecha = a.inicio.slice(0, 10); return `Cita creada para ${patById(a.patientId).nombre} el ${fCorta(a.inicio)} a las ${a.inicio.slice(11)}.`; });
+  if (f.id === "movForm") return act(() => { const a = apptById(+f.dataset.id); if (!canSeeAppt(u, a, patById(a.patientId))) throw new DomainError("Sin permiso sobre esta cita."); const ini = `${$("#mvF").value}T${$("#mvH").value}`; moveAppt(a.id, ini, $("#mvD").value); agendaState.fecha = ini.slice(0, 10); return `Cita de ${patById(a.patientId).nombre} movida a ${fHumana(ini.slice(0, 10))} a las ${ini.slice(11)} (${DESP[$("#mvD").value]}).`; });
   if (f.id === "noteForm") return act(() => { const p = patById(+f.dataset.pid); if (!canClinical(u, p)) throw new DomainError("Las notas clínicas solo las puede escribir el psicólogo asignado."); addNote(p.id, u.id, $("#noteTxt").value); return "Nota clínica guardada."; });
   if (f.id === "npForm") return act(() => { const n = $("#npN").value.trim(), a = $("#npA").value.trim(), ter = $("#npTer").value, tut = $("#npTut").value.trim();
     if (!n || !a) throw new DomainError("Nombre y apellidos son obligatorios."); if (ter === "INFANTOJUVENIL" && !tut) throw new DomainError("Para menores es obligatorio indicar el tutor legal.");
@@ -1060,11 +1149,13 @@ document.addEventListener("submit", e => {
 });
 document.addEventListener("input", e => {
   const id = e.target.id;
+  if (id && /^mv[FHD]$/.test(id)) { const f = $("#movForm"), a = apptById(+f.dataset.id), box = $("#mvCheck"); const c = conflicts({ inicio: `${$("#mvF").value}T${$("#mvH").value}`, dur: a.dur, desp: $("#mvD").value, psi: a.psi, excl: a.id }); const m = conflictMsgs(c); box.textContent = m.length ? "⚠ " + m.join(" ") : "✓ Hueco libre"; box.style.color = m.length ? "var(--bad, #b4533a)" : "var(--pri)"; f.querySelector("button").disabled = !!m.length; }
   if (id && id.startsWith("nc")) { if (id === "ncPat" && me().rol !== "psicologo") { const p = patById(+e.target.value); if (p) $("#ncPsi").value = p.psi; } checkForm(); }
   if (id === "pq") { pacState.q = e.target.value; clearTimeout(window.__pq); window.__pq = setTimeout(() => { render(); const el = $("#pq"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 250); }
 });
 document.addEventListener("change", e => {
   if (e.target.id === "userSel") { userId = +e.target.value; try { localStorage.setItem("pl-user", userId); } catch {} agendaState.filtro = null; agendaState.sel = null; lastRes = null; if (!vp.hidden) vpIdle(); render(); }
+  if (e.target.id === "bankFile" && e.target.files[0]) { const file = e.target.files[0]; file.text().then(t => { bank.movs = parseBankCSV(t); bank.fichero = file.name; flash = bank.movs.length ? null : { msg: "No he encontrado movimientos en ese archivo (necesita columnas de fecha, concepto e importe).", err: 1 }; render(); }); }
   if (e.target.id === "pt") { pacState.tipo = e.target.value; render(); }
   if (e.target.id === "pv") { pacState.ver = e.target.value; render(); }
 });
