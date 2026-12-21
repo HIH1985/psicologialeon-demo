@@ -34,7 +34,7 @@ const TERAPIAS = ["ADULTOS", "NINOS", "ADOLESCENTES", "PAREJAS_FAMILIAS", "CONSA
 const TER = { ADULTOS: "Adultos", NINOS: "Niños", ADOLESCENTES: "Adolescentes", INFANTOJUVENIL: "Niños y adolescentes", PAREJAS_FAMILIAS: "Pareja y familia", CONSAGRADOS: "Vida consagrada", EMDR: "EMDR", FORMACION: "Formación / talleres" };
 const MENORES = ["NINOS", "ADOLESCENTES", "INFANTOJUVENIL"];
 const durDe = t => t === "PAREJAS_FAMILIAS" ? 60 : t === "FORMACION" ? 120 : 50;
-const DATA_V = 2;
+const DATA_V = 3;
 const ESTADOS = ["PROGRAMADA", "CONFIRMADA", "REALIZADA", "CANCELADA", "NO_ASISTIO"];
 const EST = { PROGRAMADA: "Programada", CONFIRMADA: "Confirmada", REALIZADA: "Realizada", CANCELADA: "Cancelada", NO_ASISTIO: "No asistió" };
 const METODOS = ["BIZUM", "EFECTIVO", "TRANSFERENCIA", "TARJETA"];
@@ -58,6 +58,9 @@ function seed() {
     { id: 5, nombre: "Lucía", apellidos: "Álvarez Mier", etiqueta: "Lucía Álvarez", rol: "psicologo", color: "#9E86C4", esp: "Consagrados · Adultos", col: "CL-04567" },
     { id: 6, nombre: "Pablo", apellidos: "Santos Rey", etiqueta: "Pablo Santos", rol: "psicologo", color: "#C9A243", esp: "Adultos · EMDR · Trauma", col: "CL-05678" },
   ];
+  // Huecos reservados para urgencias (día de la semana 1=lunes … 5=viernes, hora de inicio, 50 min). Cada día hay dos.
+  const URG = { 2: [[1, "13:00"], [4, "19:00"]], 3: [[2, "13:00"], [5, "12:00"]], 4: [[3, "13:00"], [1, "19:00"]], 5: [[4, "13:00"], [2, "19:00"]], 6: [[5, "13:00"], [3, "19:00"]] };
+  staff.forEach(x => { if (URG[x.id]) x.urg = URG[x.id].map(([d, h]) => ({ d, h })); });
   // brand.js puede poner el equipo real: BRAND.equipo = [{ id, nombre, apellidos, etiqueta, esp, col, color }]
   for (const e of window.BRAND?.equipo || []) { const s0 = staff.find(x => x.id === e.id); if (s0) Object.assign(s0, e); }
   const P = (id, o) => ({ id, dni: null, telefono: null, email: null, nac: null, dir: null, tutor: null, tutorTel: null, compartido: [], consent: false, consentFecha: null, precio: 60, bonoTotal: 0, bonoRest: 0, notasAdmin: null, creado, ...o });
@@ -116,7 +119,14 @@ function seed() {
     nota("Isabel", "Fase 4 EMDR sobre accidente de tráfico. VOC 3 → 5. Continuar la próxima semana.", -9, 6),
     nota("Paula", "Ansiedad anticipatoria ante exámenes. Respiración diafragmática y reestructuración cognitiva.", -16, 7),
   ];
-  const S = { v: DATA_V, staff, patients, appts, notes, invoices: [], nextId: { appt: i + 1, note: 8, inv: 1, pat: patients.length + 1 } };
+  const E = (id, o) => ({ id, patientId: null, nombre: null, telefono: null, terapia: null, tutor: null, psi: null, dias: null, franja: null, nota: "", estado: "ACTIVA", desde: addDays(hoy, -o.hace), ...o });
+  const espera = [
+    E(1, { nombre: "Marina Gutiérrez Sáez", telefono: "655 444 333", terapia: "ADULTOS", psi: 2, dias: [2, 4], franja: "tarde", nota: "Derivada por su médico de cabecera. Ansiedad.", hace: 12 }),
+    E(2, { nombre: "Jorge Prieto Alonso", telefono: "677 123 456", terapia: "PAREJAS_FAMILIAS", franja: "tarde", nota: "Terapia de pareja; cualquier psicóloga.", hace: 6 }),
+    E(3, { patientId: 2, psi: 6, dias: [1, 3], franja: "manana", nota: "Quiere pasar sus sesiones a horario de mañana.", hace: 4 }),
+    E(4, { nombre: "Nora Fernández Gil", telefono: "666 777 888", terapia: "NINOS", tutor: "Pilar Gil (madre)", psi: 3, franja: "tarde", nota: "8 años. Problemas de sueño.", hace: 2 }),
+  ];
+  const S = { v: DATA_V, staff, patients, appts, notes, invoices: [], espera, nextId: { appt: i + 1, note: 8, inv: 1, pat: patients.length + 1, esp: espera.length + 1 } };
   // Meses cerrados: todo lo cobrado está facturado. Mes en curso: 5 facturas emitidas y el resto pendiente.
   const mesActual = `${monthOf(hoy)}-01`, cobradas = appts.filter(a => a.estado === "REALIZADA" && a.pagado).sort((a, b) => a.inicio.localeCompare(b.inicio));
   const aFacturar = new Set([...cobradas.filter(a => a.inicio < mesActual), ...cobradas.filter(a => a.inicio >= mesActual).slice(0, 5), ...cobradas.filter(a => a.terapia === "FORMACION")]);
@@ -151,13 +161,13 @@ function conflictMsgs(c) {
   return out;
 }
 class DomainError extends Error {}
-function createAppt({ patientId, psi, inicio, dur, desp }) {
+function createAppt({ patientId, psi, inicio, dur, desp, urgente }) {
   const p = patById(patientId); if (!p) throw new DomainError("Elige un paciente.");
   const s = staffById(psi); if (!s || s.rol !== "psicologo") throw new DomainError("Psicólogo no válido.");
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(inicio)) throw new DomainError("Fecha u hora no válidas.");
   const c = conflicts({ inicio, dur, desp, psi }); if (c.desp || c.psi) throw new DomainError(conflictMsgs(c).join(" "));
-  const a = { id: S.nextId.appt++, patientId, psi, inicio, dur, desp, terapia: p.terapia, estado: "PROGRAMADA", precio: p.precio, pagado: false, metodo: null, usaBono: false, invoiceId: null };
-  S.appts.push(a); return a;
+  const a = { id: S.nextId.appt++, patientId, psi, inicio, dur, desp, terapia: p.terapia, estado: "PROGRAMADA", precio: p.precio, pagado: false, metodo: null, usaBono: false, invoiceId: null, urgente: !!urgente };
+  S.appts.push(a); (S.espera || []).filter(e => e.patientId === patientId && e.estado === "ACTIVA").forEach(e => { e.estado = "CITADA"; e.citada = a.id; }); return a;
 }
 function setStatus(id, estado) {
   const a = apptById(id); if (!a) throw new DomainError("Cita no encontrada.");
@@ -178,16 +188,75 @@ function findPatientAppt(pid, fecha, mode) {
   if (mode === "pasada") return all.find(ok);
   return [...all].reverse().find(a => a.inicio >= now && ok(a)) || all[0];
 }
-function freeSlots(psi, fecha, dur, n = 4, cerca = null) {
+function freeSlots(psi, fecha, dur, n = 4, cerca = null, conUrg = false) {
   const out = [], hab = usualOffice(psi), ahora = nowISO();
   for (let m = 9 * 60; m <= 20 * 60; m += 30) {
     const inicio = `${fecha}T${m2t(m)}`; if (inicio < ahora) continue;
-    const x = { inicio, dur, psi }; if (conflicts({ ...x, desp: "ONLINE" }).psi) continue;
+    const x = { inicio, dur, psi }; if (conflicts({ ...x, desp: "ONLINE" }).psi) continue; if (!conUrg && urgHit(psi, inicio, dur)) continue;
     const libres = freeOffices(x); if (!libres.length) continue;
     out.push({ m, hora: m2t(m), desp: libres.includes(hab) ? hab : libres[0] });
   }
   if (cerca != null) out.sort((a, b) => Math.abs(a.m - cerca) - Math.abs(b.m - cerca));
   return out.slice(0, n).sort((a, b) => a.m - b.m);
+}
+// ---------------------------------------------------------------- huecos de urgencia
+const urgBlocks = (psi, fecha) => (staffById(psi)?.urg || []).filter(b => b.d === parseYMD(fecha).getDay()).map(b => ({ psi, inicio: `${fecha}T${b.h}`, dur: 50 }));
+const urgHit = (psi, inicio, dur) => urgBlocks(psi, inicio.slice(0, 10)).some(b => t2m(b.inicio.slice(11)) < t2m(inicio.slice(11)) + dur && t2m(inicio.slice(11)) < t2m(b.inicio.slice(11)) + b.dur);
+function urgLibres(psis, dias = 7) {
+  const out = [], hoy = today(), ahora = nowISO();
+  for (let k = 0; k < dias; k++) { const f = addDays(hoy, k); if (festivo(f)) continue;
+    for (const psi of psis) for (const b of urgBlocks(psi, f)) {
+      if (b.inicio < ahora || conflicts({ ...b, desp: "ONLINE" }).psi) continue;
+      const of = freeOffices(b), hab = usualOffice(psi); out.push({ ...b, desp: of.includes(hab) ? hab : of[0] || "ONLINE" });
+    } }
+  return out.sort((a, b) => a.inicio.localeCompare(b.inicio));
+}
+const urgTxt = s => (s.urg || []).map(b => `${DIAS[b.d]} ${b.h}`).join(" · ");
+
+// ---------------------------------------------------------------- lista de espera
+const espPac = e => e.patientId ? patById(e.patientId) : null;
+const espNom = e => e.patientId ? nom(patById(e.patientId)) : e.nombre;
+const espTer = e => e.patientId ? patById(e.patientId).terapia : e.terapia || "ADULTOS";
+const espTel = e => { const p = espPac(e); return p ? ((MENORES.includes(p.terapia) && p.tutorTel) || p.telefono) : e.telefono; };
+const franjaDe = hhmm => t2m(hhmm) < 14 * 60 ? "manana" : "tarde";
+const FRANJA = { manana: "mañanas", tarde: "tardes" };
+const espPref = e => [e.dias?.length ? e.dias.map(d => DIAS[d]).join(", ") : "cualquier día", e.franja ? `por las ${FRANJA[e.franja]}` : "cualquier hora"].join(" · ");
+const espVisible = (u, e) => isDir(u) || e.psi === u.id || (e.patientId && careTeam(u, patById(e.patientId))) || (!e.psi && u.rol === "psicologo" && (u.terapias || []).includes(espTer(e)));
+function espEncaja(e, psi, inicio) {
+  if (e.estado !== "ACTIVA" || (e.psi && e.psi !== psi)) return false;
+  const s = staffById(psi); if (!e.psi && s.terapias && !s.terapias.includes(espTer(e))) return false;
+  if (e.patientId && S.appts.some(a => a.patientId === e.patientId && a.inicio === inicio)) return false;
+  return (!e.dias?.length || e.dias.includes(parseYMD(inicio.slice(0, 10)).getDay())) && (!e.franja || e.franja === franjaDe(inicio.slice(11)));
+}
+function espHuecos(e, n = 3, dias = 14) {
+  const out = [], psis = e.psi ? [e.psi] : psicologos().filter(s => !s.terapias || s.terapias.includes(espTer(e))).map(s => s.id), dur = durDe(espTer(e));
+  for (let k = 0; k < dias && out.length < n; k++) { const f = addDays(today(), k), wd = parseYMD(f).getDay(); if (!wd || festivo(f)) continue;
+    for (const psi of psis) freeSlots(psi, f, dur, 40).forEach(x => { const inicio = `${f}T${x.hora}`; if (espEncaja(e, psi, inicio)) out.push({ psi, inicio, desp: x.desp }); });
+    out.sort((a, b) => a.inicio.localeCompare(b.inicio)); }
+  return out.slice(0, n);
+}
+function espOferta(e, h) {
+  const p = espPac(e), tel = espTel(e), s = staffById(h.psi), dia = h.inicio.slice(0, 10);
+  const tutor = p ? (MENORES.includes(p.terapia) && p.tutor) : e.tutor, quien = tutor ? tutor.replace(/\s*\(.*\)/, "").split(" ")[0] : espNom(e).split(" ")[0];
+  const txt = `Hola ${quien}, te escribimos de ${CENTRO.nombre}. Se ha quedado libre una cita ${fHumana(dia) === "mañana" || fHumana(dia) === "hoy" ? fHumana(dia) : `el ${fLarga(dia)}`} a las ${h.inicio.slice(11)} con ${s.nombre}${tutor ? ` para ${espNom(e).split(" ")[0]}` : ""}. ¿Te viene bien? Contéstanos y te la reservamos.`;
+  const num = tel ? tel.replace(/\D/g, "") : ""; return num ? `https://wa.me/${num.length === 9 ? "34" + num : num}?text=${encodeURIComponent(txt)}` : null;
+}
+function espFila(e, h, compacta) {
+  const s = h && staffById(h.psi), wa = h && espOferta(e, h);
+  return `<li class="esp">${dotc((h ? s : staffById(e.psi))?.color || "#bbb")}<div style="flex:1;min-width:0"><b>${esc(espNom(e))}</b>${e.patientId ? "" : ' <span class="badge b-PROGRAMADA">nuevo</span>'}
+    <div class="muted small">${TER[espTer(e)]} · ${e.psi ? esc(staffById(e.psi).nombre) : "cualquier psicóloga"} · ${esc(espPref(e))}${compacta ? "" : ` · en espera ${sp(Math.max(0, Math.round((parseYMD(today()) - parseYMD(e.desde)) / 864e5)), "día", "días")}`}</div>
+    ${!compacta && e.nota ? `<div class="small">${esc(e.nota)}</div>` : ""}
+    ${h ? `<div class="small" style="margin-top:3px">Hueco: <b>${esc(cap(fHumana(h.inicio.slice(0, 10))))} ${h.inicio.slice(11)}</b> con ${esc(s.nombre)} (${DESP[h.desp]})</div>` : `<div class="small muted" style="margin-top:3px">Sin huecos que encajen en las próximas 2 semanas.</div>`}</div>
+    <div class="row" style="gap:6px;flex-wrap:nowrap">${wa ? `<a class="btn sm sec" href="${esc(wa)}" target="_blank" rel="noopener" title="Ofrecer el hueco por WhatsApp">📲</a>` : ""}${h ? `<button class="btn sm" data-espcita="${e.id}" data-psi="${h.psi}" data-ini="${h.inicio}" data-desp="${h.desp}">Darle cita</button>` : ""}${compacta ? "" : `<button class="btn sm out" data-espdel="${e.id}" title="Quitar de la lista">✕</button>`}</div></li>`;
+}
+// Cuando se libera un hueco (cancelación o cambio), ¿quién de la lista de espera encaja?
+function huecoLiberado(psi, inicio, dur) {
+  if (inicio < nowISO()) return "";
+  const u = me(), cands = (S.espera || []).filter(e => espVisible(u, e) && espEncaja(e, psi, inicio)).sort((a, b) => a.desde.localeCompare(b.desde));
+  if (!cands.length) return "";
+  const h = { psi, inicio, desp: freeOffices({ psi, inicio, dur }).includes(usualOffice(psi)) ? usualOffice(psi) : freeOffices({ psi, inicio, dur })[0] || "ONLINE" };
+  return `<div class="card" style="padding:12px 14px;background:color-mix(in srgb,var(--pri) 6%,var(--card))"><b>Se ha liberado ${esc(fHumana(inicio.slice(0, 10)))} a las ${inicio.slice(11)} con ${esc(staffById(psi).nombre)}.</b>
+    <div class="muted small">En lista de espera encaja${cands.length > 1 ? "n" : ""} (por antigüedad):</div><ul class="list" style="margin-top:6px">${cands.slice(0, 3).map(e => espFila(e, h, true)).join("")}</ul></div>`;
 }
 function moveAppt(id, inicio, desp) {
   const a = apptById(id); if (!a) throw new DomainError("Cita no encontrada.");
@@ -312,6 +381,13 @@ function localParse(text) {
   const psiM = matchPerson(resto, psicologos()).match; const psicologo = psiM ? nom(psiM) : null;
   const crear = /(nueva cita|crea|programa|reserva|agenda (una|cita|para|a)|citame|apunta a|pon a|cuadra|dame cita|quiero (una )?cita)/.test(n);
   // ---- Órdenes de gestión
+  if (/(lista de espera|en espera)/.test(n)) {
+    if (/(quita|quitale|saca|sacale|borra|elimina|retira|ya no)/.test(n)) return { type: "espera_quitar", paciente: paciente || null, nombre: paciente ? null : nombreLibre(text) };
+    if (/(apunta|apuntame|anota|pon|mete|anade|incluye|agrega|registra)/.test(n)) return parseEspera(text, n, paciente, psicologo);
+    return { type: "espera_ver", psicologo };
+  }
+  if (/(urgen|emergencia|cuanto antes|lo antes posible|atencion rapida|crisis|hueco rapido)/.test(n) && !/\bnota\b|historia/.test(n))
+    return { type: "urgencia", paciente: paciente || null, psicologo };
   if (/(que puedo (decir|pedir|hacer)|que sabes hacer|que ordenes|ayuda con la voz|como te hablo)/.test(n)) return { type: "ayuda" };
   if (/^(abre|abreme|ve a|vete a|ir a|llevame|pasa a|cambia a|vuelve a|ensename la (ficha|pantalla)|muestrame la (ficha|pantalla))\b/.test(n) || /^(abre|ensename|muestrame) (la |el )?(ficha|historia|expediente|banco|facturacion|equipo|inicio|ayuda|pacientes)\b/.test(n)) {
     const sec = /(ficha|historia|expediente)/.test(n) && paciente ? "paciente" : /banco|conciliaci/.test(n) ? "banco" : /factur/.test(n) ? "facturacion" : /paciente/.test(n) ? "pacientes" : /equipo|psicolog/.test(n) ? "equipo" : /ayuda|guia/.test(n) ? "ayuda" : /inicio|portada|principal/.test(n) ? "inicio" : /agenda|calendario|citas/.test(n) ? "agenda" : paciente ? "paciente" : null;
@@ -380,6 +456,17 @@ function localParse(text) {
   return { type: "desconocido", motivo: "No he entendido la orden." };
 }
 
+function nombreLibre(text) {
+  text = text.replace(/\s*\b(en|de|a)\s+(la\s+)?lista\s+de\s+espera\b\s*(a\s+)?/i, " ").replace(/\s+/g, " ");
+  const m = text.match(/(?:apunta|apúntame|anota|pon|mete|añade|incluye|agrega|registra|quita|saca|borra|elimina|retira)\s+(?:a\s+)?(?:(?:la|el|un|una)\s+)?(?:(?:niñ[oa]|chic[oa]|señora?|paciente)\s*,?\s+)?([^,.;:\d]+?)(?=\s*(?:,|\.|;|:|\s+(?:en|de)\s+(?:la\s+)?(?:lista|espera)|\s+tel|\s+m[oó]vil|\s+con\s|\s+para\s|\s+(?:los|las)\s|\s+por\s|\s+(?:de\s+)?(?:terapia|pareja)|\s+\d|\s+su\s|$))/i);
+  return m ? m[1].trim().split(/\s+/).map(w => /^(de|del|la|y)$/i.test(w) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1)).join(" ") : "";
+}
+function parseEspera(text, n, paciente, psicologo) {
+  const dias = DSEM.map((d, i) => new RegExp(`\\b${d}`).test(n) ? i : -1).filter(i => i > 0);
+  const franja = /(por la|de|las|por las) mananas?|\bmananas\b/.test(n) ? "manana" : /tardes?\b/.test(n) ? "tarde" : null;
+  const al = parseAlta(text, n, psicologo);
+  return { type: "espera_apuntar", paciente: paciente || null, nombre: paciente ? null : nombreLibre(text), telefono: al.telefono, terapia: al.terapia, tutor: al.tutor, psicologo, dias: dias.length ? dias : null, franja, nota: "" };
+}
 function parseAlta(text, n, psicologo) {
   const m = text.match(/(?:paciente|alta)\s+(?:(?:de|a|al|para)\s+)?(?:(?:un|una|el|la)\s+)?(?:nuev[oa]\s+)?(?:paciente\s+)?(?:(?:niñ[oa]|chic[oa]|adolescente|menor|pareja|señora?)\s*,?\s+)?(?:(?:que se llama|llamad[ao]|a)\s+)?([^,.;:\d]+?)(?=\s*(?:,|\.|;|:|\s+tel|\s+m[oó]vil|\s+con\s|\s+para\s|\s+(?:de\s+)?(?:terapia|pareja|famil|adult|niñ|adolesc|emdr|vida)|\s+terapia|\s+precio|\s+a\s+\d|\s+\d|\s+menor|\s+su\s|\s+madre|\s+padre|\s+tutor|$))/i);
   let nombre = m ? m[1].trim().replace(/^(un|una|el|la)\s+/i, "").replace(/(\s+(de|del|con|y|para|en))+$/i, "") : "";
@@ -393,7 +480,7 @@ function parseAlta(text, n, psicologo) {
 
 // ---------------------------------------------------------------- intérprete con Claude
 let sampleFn = null, claudeOff = false, claudeGranted = false, runId = 0;
-const TYPES = ["crear_cita", "mover_cita", "nota_sesion", "registrar_pago", "cambiar_estado_cita", "consultar_agenda", "consultar_disponibilidad", "consultar_pendientes", "consultar_facturacion", "resumen", "recordatorios", "caja", "facturar_pendientes", "exportar", "navegar", "alta_paciente", "ayuda", "desconocido"];
+const TYPES = ["crear_cita", "mover_cita", "nota_sesion", "registrar_pago", "cambiar_estado_cita", "consultar_agenda", "consultar_disponibilidad", "consultar_pendientes", "consultar_facturacion", "resumen", "recordatorios", "caja", "facturar_pendientes", "exportar", "navegar", "alta_paciente", "ayuda", "espera_apuntar", "espera_ver", "espera_quitar", "urgencia", "desconocido"];
 async function claudeParse(text) {
   if (!sampleFn || claudeOff) return null;
   const hoy = today(), u = me();
@@ -422,6 +509,10 @@ Formas posibles (usa null cuando no se diga):
 {"type":"navegar","seccion":"inicio|agenda|pacientes|paciente|facturacion|banco|equipo|ayuda","paciente":null,"psicologo":null,"fecha":null}
 {"type":"alta_paciente","nombre":"Nombre Apellidos","telefono":null,"terapia":"ADULTOS|NINOS|ADOLESCENTES|PAREJAS_FAMILIAS|CONSAGRADOS|EMDR|FORMACION","psicologo":null,"precio":null,"tutor":"Nombre (madre|padre)|null"}
 {"type":"ayuda"}
+{"type":"espera_apuntar","paciente":"...|null si no es paciente","nombre":"Nombre Apellidos si no es paciente|null","telefono":null,"terapia":"ADULTOS|...|null","tutor":null,"psicologo":null,"dias":[1,2,3,4,5]|null,"franja":"manana|tarde|null","nota":""}
+{"type":"espera_ver","psicologo":null}
+{"type":"espera_quitar","paciente":"...|null","nombre":"...|null"}
+{"type":"urgencia","paciente":"...|null","psicologo":null}
 {"type":"desconocido","motivo":"qué falta o no se entiende, en español"}
 Orden: ${JSON.stringify(text)}`;
   try {
@@ -485,12 +576,17 @@ function resumen(u, periodo, engine, heard) {
   if (sinCobrar.length) partes.push(`${sp(sinCobrar.length, "sesión realizada sin cobrar", "sesiones realizadas sin cobrar")}${sec ? "" : ` (${eur(sinCobrar.reduce((t, a) => t + a.precio, 0))})`}.`);
   if (sinFac.length) partes.push(`${sp(sinFac.length, "cobro sin factura", "cobros sin factura")}: puedes decir «factura todas las cobradas».`);
   if (sinCons.length) partes.push(`Falta el consentimiento de ${sinCons.map(p => p.nombre).join(", ")}.`);
+  const urgHoy = periodo !== "semana" ? urgLibres(dir ? psicologos().map(s => s.id) : [u.id], 7).filter(b => b.inicio.slice(0, 10) === from) : [];
+  if (periodo !== "semana") partes.push(urgHoy.length ? `Huecos de urgencia libres ${periodo === "manana" ? "mañana" : "hoy"}: ${urgHoy.map(b => `${staffById(b.psi).nombre} a las ${b.inicio.slice(11)}`).join(", ")}.` : `No quedan huecos de urgencia ${periodo === "manana" ? "mañana" : "hoy"}.`);
+  const espA = (S.espera || []).filter(e => e.estado === "ACTIVA" && espVisible(u, e)), espH = espA.filter(e => espHuecos(e, 1, 3).length);
+  if (espA.length) partes.push(`Lista de espera: ${espA.length}${espH.length ? `, y ${espH.length} ${espH.length === 1 ? "encaja" : "encajan"} en huecos de los próximos días` : ""}.`);
   if (fdir && periodo !== "manana") { const l = breakdown(monthOf(hoy)), pr = l.reduce((t, x) => t + x.prod, 0); partes.push(`En ${fMes(monthOf(hoy)).replace(/ \d{4}$/, "")} lleváis ${eur(pr)} de producción.`); }
   const items = [...citas.slice(0, 12).map(c => { const p = patById(c.patientId), s = staffById(c.psi), vis = canSeeAppt(u, c, p); return { label: `${periodo === "semana" ? citaCorta(c) : c.inicio.slice(11)} · ${vis ? nom(p) : "Paciente " + ini(p)}`, value: `${s.nombre} · ${c.desp === "ONLINE" ? "Online" : c.desp} · ${EST[c.estado]}`, color: s.color }; }),
     ...(citas.length > 12 ? [{ label: "…", value: `y ${citas.length - 12} más (di «abre la agenda»)` }] : []),
     ...libres.filter(x => x.n).map(x => ({ label: `Huecos de ${x.s.nombre}`, value: `${x.n} libres ${periodo === "manana" ? "mañana" : "hoy"}`, color: x.s.color })),
     ...bonos.map(p => ({ label: `Bono de ${p.nombre}`, value: `quedan ${p.bonoRest} de ${p.bonoTotal}` }))];
   const sug = []; if (periodo !== "semana" && citas.length && (dir || u.rol === "psicologo")) sug.push(["📲 Recordatorios de mañana", "Prepara los recordatorios de mañana"]);
+  if (espH.length) sug.push(["⏳ Lista de espera", "¿Quién hay en lista de espera?"]);
   if (sinFac.length) sug.push(["🧾 Facturar las cobradas", "Factura todas las cobradas"]); if (sinCobrar.length) sug.push(["💶 Ver pendientes", "¿Quién tiene pendiente de pago?"]);
   return { type: "answer", engine, heard, title: `Resumen · ${cuando.toLowerCase()}`, text: partes.join(" "), items, sug };
 }
@@ -501,6 +597,8 @@ const festivo = f => FESTIVOS[f] || FESTIVOS[f.slice(5)] || null;
 function resolve(it, engine, heard) {
   const r = resolve0(it, engine, heard), ini = r.type === "confirm" && r.action?.data?.inicio;
   if (ini && festivo(ini.slice(0, 10))) r.warnings = [`${fHumana(ini.slice(0, 10))} es festivo en León (${festivo(ini.slice(0, 10))}). ¿Seguro?`, ...r.warnings];
+  if (ini && !it.urgente && !/^urgencia/.test(it.type)) { const d = r.action.data, a0 = d.apptId && apptById(d.apptId), psi = d.psi || a0?.psi, dur = d.dur || a0?.dur || 50;
+    if (psi && urgHit(psi, ini, dur)) r.warnings = [`Es el hueco reservado para urgencias de ${staffById(psi).nombre}. Úsalo solo si es urgente.`, ...r.warnings]; }
   return r;
 }
 function resolve0(it, engine, heard) {
@@ -642,6 +740,58 @@ function resolve0(it, engine, heard) {
     return { type: "answer", engine, heard, title: "Abriendo", text: txt, go, after: sec === "banco" ? () => setTimeout(() => document.querySelector("[data-bankdemo]")?.closest(".card")?.scrollIntoView({ behavior: "smooth" }), 150) : null };
   }
   if (it.type === "resumen") return resumen(u, it.periodo || "hoy", engine, heard);
+  if (it.type === "espera_ver") {
+    const psi = findPsi(it.psicologo), lista = (S.espera || []).filter(e => e.estado === "ACTIVA" && espVisible(u, e) && (!psi || !e.psi || e.psi === psi.id)).sort((a, b) => a.desde.localeCompare(b.desde));
+    const conH = lista.map(e => ({ e, h: espHuecos(e, 1)[0] }));
+    return { type: "answer", engine, heard, title: "Lista de espera", text: lista.length ? `${sp(lista.length, "persona", "personas")} en lista de espera${psi ? ` para ${psi.nombre}` : ""}; ${conH.filter(x => x.h).length} ya ${conH.filter(x => x.h).length === 1 ? "tiene" : "tienen"} un hueco que encaja.` : "La lista de espera está vacía.",
+      extra: lista.length ? `<ul class="list">${conH.map(x => espFila(x.e, x.h, true)).join("")}</ul>` : "", go: "agenda", after: () => setTimeout(() => $("#espera")?.scrollIntoView({ behavior: "smooth" }), 150) };
+  }
+  if (it.type === "espera_apuntar") {
+    let p = null; if (it.paciente) { const r = findPat(it.paciente); if (!r.p) return err(engine, heard, r.error); p = r.p; if (!canAdmin(u, p)) return err(engine, heard, `${p.nombre} es paciente de otra psicóloga.`); }
+    const nombre = p ? nom(p) : (it.nombre || "").trim();
+    if (!p && nombre.split(/\s+/).length < 2) return err(engine, heard, "Dime nombre y apellidos (y si puedes, el teléfono). Por ejemplo: «Apunta en lista de espera a Marina Gutiérrez, teléfono 655 444 333, con Esther, martes y jueves por la tarde».");
+    if ((S.espera || []).some(e => e.estado === "ACTIVA" && (p ? e.patientId === p.id : norm(e.nombre || "") === norm(nombre)))) return err(engine, heard, `${nombre} ya está en la lista de espera.`);
+    const psi = findPsi(it.psicologo) || (p && !it.psicologo ? null : null), ter = p ? p.terapia : TERAPIAS.includes(it.terapia) ? it.terapia : "ADULTOS";
+    const e = { patientId: p?.id || null, nombre: p ? null : nombre, telefono: p ? null : it.telefono || null, terapia: p ? null : ter, tutor: p ? null : it.tutor || null, psi: psi?.id || (p && !it.psicologo ? p.psi : null), dias: it.dias?.length ? it.dias : null, franja: it.franja || null, nota: it.nota || "" };
+    const w = [], h = espHuecos({ ...e, estado: "ACTIVA" }, 1, 7)[0];
+    if (!p && !e.telefono) w.push("Sin teléfono no podrás avisarle por WhatsApp cuando haya hueco.");
+    if (!p && MENORES.includes(ter) && !e.tutor) w.push("Es menor: cuando le des cita hará falta el tutor legal.");
+    if (h) w.push(`Ya hay un hueco que encaja: ${fHumana(h.inicio.slice(0, 10))} a las ${h.inicio.slice(11)} con ${staffById(h.psi).nombre}. Puedes darle cita directamente desde la lista.`);
+    return { type: "confirm", engine, heard, intent: it, title: "Apuntar en lista de espera", action: { kind: "espera_apuntar", data: e },
+      fields: [["Persona", nombre, 1], ["Situación", p ? "Paciente del centro" : "Nuevo (aún sin ficha)"], ["Teléfono", (p ? espTel({ patientId: p.id }) : e.telefono) || "—"], ["Terapia", TER[ter]], ["Psicólogo/a", e.psi ? nom(staffById(e.psi)) : "Cualquiera con esa especialidad", 0, e.psi && staffById(e.psi).color], ["Preferencia", espPref(e)]], warnings: w };
+  }
+  if (it.type === "espera_quitar") {
+    const q = norm(it.paciente || it.nombre || ""); if (!q) return err(engine, heard, "¿A quién quito de la lista de espera?");
+    const e = (S.espera || []).find(x => x.estado === "ACTIVA" && espVisible(u, x) && norm(espNom(x)).split(" ").some(w => q.split(" ").includes(w) && w.length > 2));
+    if (!e) return err(engine, heard, `No encuentro a «${it.paciente || it.nombre}» en la lista de espera.`);
+    return { type: "confirm", engine, heard, intent: it, title: "Quitar de la lista de espera", action: { kind: "espera_quitar", data: { id: e.id } }, fields: [["Persona", espNom(e), 1], ["Preferencia", espPref(e)], ["En espera desde", fCorta(e.desde)]], warnings: [] };
+  }
+  if (it.type === "urgencia") {
+    let p = null; if (it.paciente) { const r = findPat(it.paciente); if (!r.p) return err(engine, heard, r.error); p = r.p; }
+    const named = findPsi(it.psicologo), ter = p?.terapia;
+    const own = named ? [named.id] : p ? [p.psi] : u.rol === "psicologo" ? [u.id] : [];
+    const otros = psicologos().filter(s => !own.includes(s.id) && (!ter || !s.terapias || s.terapias.includes(ter))).map(s => s.id);
+    const propios = urgLibres(own, 3), ajenos = urgLibres(otros, 3);
+    const aviso = "Si hay riesgo para su vida o la de otros, llama al 112. Línea de atención a la conducta suicida: 024.";
+    if (!p) { const todos = urgLibres(psicologos().map(s => s.id), 3);
+      return { type: "answer", engine, heard, title: "Huecos de urgencia libres", text: todos.length ? `${sp(todos.length, "hueco de urgencia libre", "huecos de urgencia libres")} en los próximos 3 días. Para reservarlo di «Cita urgente para …» con el nombre del paciente (si es nuevo, dale antes de alta). ${aviso}` : `No quedan huecos de urgencia en los próximos 3 días. ${aviso}`,
+        items: todos.map(b => { const s = staffById(b.psi); return { label: `${cap(fHumana(b.inicio.slice(0, 10)))} ${b.inicio.slice(11)}`, value: `${s.nombre} · ${b.desp === "ONLINE" ? "Online" : DESP[b.desp]}`, color: s.color }; }) }; }
+    const opts = [...propios, ...ajenos].sort((a, b) => (propios.includes(a) ? 0 : 1) - (propios.includes(b) ? 0 : 1) || a.inicio.localeCompare(b.inicio));
+    // si el primer hueco propio está a más de 48 h, mejor el primero de cualquiera
+    const lim = `${addDays(today(), 2)}T23:59`; if (opts.length && opts[0].inicio > lim) opts.sort((a, b) => a.inicio.localeCompare(b.inicio));
+    if (!opts.length) { const psi0 = own[0] || p.psi, f0 = [0, 1].map(k => addDays(today(), k)).flatMap(f => freeSlots(psi0, f, durDe(p.terapia), 3).map(x => ({ psi: psi0, inicio: `${f}T${x.hora}`, desp: x.desp }))).slice(0, 3);
+      if (!f0.length) return err(engine, heard, `No quedan huecos de urgencia ni huecos normales hoy y mañana. Mira la agenda de otra psicóloga o valora una sesión online. ${aviso}`);
+      opts.push(...f0); }
+    const o = opts[0], s = staffById(o.psi);
+    const r = resolve0({ type: "crear_cita", paciente: nom(p), psicologo: nom(s), fecha: o.inicio.slice(0, 10), hora: o.inicio.slice(11), despacho: o.desp, urgente: true }, engine, heard);
+    if (r.type !== "confirm") return r;
+    r.title = "Cita urgente"; if (r.action) r.action.data.urgente = true;
+    r.warnings = [`${urgHit(o.psi, o.inicio, 50) ? "Hueco reservado para urgencias" : "No quedaban huecos de urgencia: es el primer hueco libre"}${o.psi !== p.psi ? ` (con ${s.nombre}, no con su psicóloga habitual ${staffById(p.psi).nombre})` : ""}.`, ...r.warnings.filter(x => !/psicólogo principal/.test(x)), aviso];
+    r.alternatives = opts.slice(1, 5).map(x => ({ label: `${fHumana(x.inicio.slice(0, 10))} ${x.inicio.slice(11)} · ${staffById(x.psi).nombre}`, intent: { type: "urgencia_en", paciente: nom(p), psi: x.psi, inicio: x.inicio, desp: x.desp } }));
+    return r;
+  }
+  if (it.type === "urgencia_en") { const s = staffById(it.psi); const r = resolve0({ type: "crear_cita", paciente: it.paciente, psicologo: nom(s), fecha: it.inicio.slice(0, 10), hora: it.inicio.slice(11), despacho: it.desp, urgente: true }, engine, heard);
+    if (r.type === "confirm") { r.title = "Cita urgente"; if (r.action) r.action.data.urgente = true; r.warnings = r.warnings.filter(x => !/psicólogo principal/.test(x)); } return r; }
   if (it.type === "recordatorios") {
     const fecha = it.fecha || addDays(today(), 1), psi = findPsi(it.psicologo), scope = isDir(u) ? psi?.id : u.id;
     const citas = between(fecha, fecha, scope).filter(c => c.estado !== "CANCELADA" && c.estado !== "NO_ASISTIO");
@@ -708,13 +858,15 @@ function resolve0(it, engine, heard) {
 function execute(action) {
   const u = me(), d = action.data;
   if (action.kind === "crear_cita") { const a = createAppt(d); const p = patById(a.patientId); agendaState.fecha = a.inicio.slice(0, 10); return { msg: `Cita creada: ${p.nombre} con ${staffById(a.psi).nombre}, ${fHumana(a.inicio.slice(0, 10))} a las ${a.inicio.slice(11)} (${DESP[a.desp]}).`, go: "agenda" }; }
-  if (action.kind === "mover") { const a = apptById(d.apptId), p = a && patById(a.patientId); if (!a || !canSeeAppt(u, a, p)) throw new DomainError("Sin permiso sobre esta cita."); moveAppt(a.id, d.inicio, d.desp); agendaState.fecha = d.inicio.slice(0, 10); agendaState.sel = a.id; return { msg: `Cita de ${p.nombre} movida a ${fHumana(d.inicio.slice(0, 10))} a las ${d.inicio.slice(11)} (${DESP[d.desp]}).`, go: "agenda" }; }
+  if (action.kind === "mover") { const a = apptById(d.apptId), p = a && patById(a.patientId); if (!a || !canSeeAppt(u, a, p)) throw new DomainError("Sin permiso sobre esta cita."); const old = a.inicio; moveAppt(a.id, d.inicio, d.desp); const libre = huecoLiberado(a.psi, old, a.dur); agendaState.fecha = d.inicio.slice(0, 10); agendaState.sel = a.id; return { msg: `Cita de ${p.nombre} movida a ${fHumana(d.inicio.slice(0, 10))} a las ${d.inicio.slice(11)} (${DESP[d.desp]}).`, go: "agenda", html: libre }; }
   if (action.kind === "nota") { const p = patById(d.patientId); if (!p || !canClinical(u, p)) throw new DomainError("Sin permiso para escribir notas clínicas de este paciente."); addNote(p.id, u.id, d.texto); return { msg: `Nota guardada en la historia de ${p.nombre}.`, go: `paciente-${p.id}` }; }
+  if (action.kind === "espera_apuntar") { const e = { id: S.nextId.esp++, ...d, estado: "ACTIVA", desde: today() }; (S.espera ||= []).push(e); return { msg: `${espNom(e)} apuntado/a en la lista de espera (${espPref(e)}). Te avisaré cuando se libere un hueco que encaje.`, go: "agenda" }; }
+  if (action.kind === "espera_quitar") { const e = S.espera.find(x => x.id === d.id); e.estado = "RETIRADA"; return { msg: `${espNom(e)} ya no está en la lista de espera.` }; }
   if (action.kind === "factall") { if (sinFact(u)) throw new DomainError("Sin permiso."); const fs = d.ids.map(id => apptById(id)).filter(a => a && a.pagado && !a.invoiceId).map(a => createInvoice(S, a.id)); return { msg: fs.length ? `${sp(fs.length, "factura emitida", "facturas emitidas")} (${fs[0].numero}${fs.length > 1 ? ` a ${fs[fs.length - 1].numero}` : ""}).` : "No quedaba nada por facturar.", go: "facturacion" }; }
   if (action.kind === "alta") { const p = { id: S.nextId.pat++, nombre: d.nombre, apellidos: d.apellidos, dni: null, telefono: d.telefono, email: null, nac: null, dir: null, tutor: d.tutor || null, tutorTel: d.tutor ? d.telefono : null, terapia: d.terapia, psi: d.psi, compartido: [], consent: false, consentFecha: null, precio: d.precio, bonoTotal: 0, bonoRest: 0, notasAdmin: null, creado: nowISO() };
     S.patients.push(p); return { msg: `${nom(p)} dado/a de alta con ${staffById(p.psi).nombre}. Ahora puedes decir «Nueva cita con ${p.nombre} …».`, go: `paciente-${p.id}` }; }
   if (action.kind === "pago") { const a = apptById(d.apptId); if (!a || !canBill(u, a.psi)) throw new DomainError("Sin permiso para registrar este pago."); const r = markPaid(a.id, d.metodo, d.factura); return { msg: `Pago registrado (${MET[d.metodo]})${r.f ? ` y factura ${r.f.numero} emitida` : ""}.`, invoice: r.f?.id, go: sinFact(u) ? null : "facturacion" }; }
-  if (action.kind === "estado") { const a = apptById(d.apptId), p = a && patById(a.patientId); if (!a || !canSeeAppt(u, a, p)) throw new DomainError("Sin permiso sobre esta cita."); setStatus(a.id, d.estado); return { msg: `Cita de ${p.nombre} marcada como ${EST[d.estado].toLowerCase()}.`, go: "agenda" }; }
+  if (action.kind === "estado") { const a = apptById(d.apptId), p = a && patById(a.patientId); if (!a || !canSeeAppt(u, a, p)) throw new DomainError("Sin permiso sobre esta cita."); setStatus(a.id, d.estado); return { msg: `Cita de ${p.nombre} marcada como ${EST[d.estado].toLowerCase()}.`, go: "agenda", html: d.estado === "CANCELADA" ? huecoLiberado(a.psi, a.inicio, a.dur) : "" }; }
   throw new DomainError("Acción desconocida.");
 }
 
@@ -810,7 +962,7 @@ function vEquipo() {
     return `<div class="card" style="border-top:4px solid ${esc(s.color)}"><div class="row" style="flex-wrap:nowrap;gap:12px"><span style="width:52px;height:52px;border-radius:50%;background:${esc(s.color)};color:#fff;display:grid;place-items:center;font:600 18px Fraunces,serif;flex:none">${esc(ini(s))}</span>
       <div><h2 style="margin:0">${esc(nom(s))}</h2><div class="muted small">${esc(s.esp)}${s.col ? ` · <span style="white-space:nowrap">Nº col. ${esc(s.col)}</span>` : ""}</div></div></div>
       ${s.terapias ? `<div class="row" style="gap:5px;margin-top:12px">${s.terapias.map(t => `<span class="badge b-PROGRAMADA">${TER[t]}</span>`).join("")}</div>` : ""}
-      ${s.bio ? `<p class="small" style="margin:12px 0">${esc(s.bio)}</p>` : ""}
+      ${s.bio ? `<p class="small" style="margin:12px 0">${esc(s.bio)}</p>` : ""}${s.urg?.length ? `<p class="small" style="margin:8px 0">⚡ <b>Huecos de urgencia:</b> ${esc(urgTxt(s))}</p>` : ""}
       <div class="row small muted" style="gap:14px;margin-top:8px"><span>👥 ${sp(pac, "paciente", "pacientes")}</span><span>📅 ${sp(sem, "cita esta semana", "citas esta semana")}</span>${s.direccion ? `<span class="badge b-CONFIRMADA">Dirección</span>` : ""}</div>
       <div class="row" style="margin-top:12px"><button class="btn sm sec" data-verag="${s.id}">Ver su agenda</button></div></div>`; }).join("")}</div>`;
 }
@@ -830,6 +982,8 @@ function vAyuda() {
     <h3>El día a día, sin tocar el ratón</h3><p>${say("Buenos días, ¿cómo va el día?")} ${say("Resumen de mañana")} ${say("Prepara los recordatorios de mañana")} ${say("Abre la agenda de Raquel")} ${say("Abre la ficha de Laura")} ${say("¿Qué puedo decir?")}</p>
     <p class="muted small" style="margin-top:-4px">Los recordatorios abren WhatsApp con el mensaje ya escrito (día, hora, despacho y teléfono del centro); para menores van al teléfono del tutor.</p>
     <h3>Dirección <span class="muted small">(Ana María)</span></h3><p>${say("¿Cuánto hemos cobrado hoy?")} ${say("¿Cuánto hemos facturado este mes?")} ${say("¿Cuánto ha facturado Raquel este mes?")} ${say("Factura todas las cobradas")} ${say("Descarga la liquidación del mes pasado")} ${say("Descarga la factura de Carlos")} ${say("Abre el banco")}</p>
+    <h3>Lista de espera y urgencias</h3><p>${say("Apunta en lista de espera a Elena Soto Prieto, teléfono 699 888 777, los lunes por la tarde")} ${say("Apunta a Laura en lista de espera por las mañanas")} ${say("¿Quién hay en lista de espera?")} ${say("Quita a Jorge Prieto de la lista de espera")} ${say("Laura necesita una cita urgente")} ${say("¿Qué huecos de urgencia quedan?")}</p>
+    <p class="muted small" style="margin-top:-4px">Cada psicóloga tiene dos huecos a la semana reservados para urgencias (rayados en la agenda; se ven en «Equipo»). Las citas normales y la lista de espera no los ocupan; si alguien lo intenta, avisa. Cuando se cancela o se mueve una cita, la aplicación dice quién de la lista de espera encaja en ese hueco, con WhatsApp y «Darle cita» a un clic.</p>
     <h3>Pacientes nuevos</h3><p>${say("Da de alta a Lucía Pérez Gómez, teléfono 600 111 222, con Esther")} ${say("Alta de un niño, Hugo Díaz Vega, con María, su madre es Elena Vega, teléfono 622 333 444")}</p>
     <h3>Agenda</h3><p>${say("Nueva cita con Laura Martínez mañana a las 17:00 en el Despacho 2")} ${say("Pon a Teresa el jueves a las 12 online")} ${say("Nueva cita con Carlos el viernes")} ${say("Confirma la cita de Andrés del jueves")} ${say("Mueve la cita de Andrés del jueves al viernes a las 18")} ${say("Cancela la cita de Rosa del miércoles")} ${say("Diego no vino el viernes")}</p>
     <h3>Consultas</h3><p>${say(`¿Qué citas tiene hoy ${staffById(2).nombre}?`)} ${say("¿Qué citas hay el jueves?")} ${say("¿Cuándo tiene cita Laura?")} ${say("¿Está libre el despacho 2 mañana a las 5?")} ${say(`¿Qué huecos tiene ${staffById(6).nombre} mañana?`)}</p>
@@ -869,7 +1023,7 @@ function lanes(items) {
   flush(); return res;
 }
 function vAgenda() {
-  const u = me(), st = agendaState; if (!st.filtro) st.filtro = u.rol === "psicologo" ? "mios" : "todos";
+  const u = me(), st = agendaState; if (!st.filtro) st.filtro = u.rol === "psicologo" && !isDir(u) ? "mios" : "todos";
   if (st.filtro === "mios" && u.rol !== "psicologo") st.filtro = "todos";
   const fid = st.filtro === "mios" ? u.id : st.filtro === "todos" ? null : +st.filtro;
   const desde = st.vista === "semana" ? startOfWeek(st.fecha) : st.fecha;
@@ -877,15 +1031,25 @@ function vAgenda() {
   const citas = between(dias[0], dias[dias.length - 1], fid), hoy = today();
   const sel = st.sel ? apptById(st.sel) : null;
   const cols = st.vista === "semana"
-    ? dias.map(d => ({ key: d, label: `<button class="linkbtn" data-day="${d}" style="text-decoration:none;color:inherit"><span class="muted small">${DIAS_C[parseYMD(d).getDay()]}</span> <b style="font:600 18px Fraunces,serif">${parseYMD(d).getDate()}</b></button>`, today: d === hoy, items: citas.filter(c => c.inicio.startsWith(d)) }))
+    ? dias.map(d => ({ key: d, label: `<button class="linkbtn" data-day="${d}" style="text-decoration:none;color:inherit"><span class="muted small">${DIAS_C[parseYMD(d).getDay()]}</span> <b style="font:600 18px Fraunces,serif">${parseYMD(d).getDate()}</b></button>${festivo(d) ? `<div class="fest" title="${esc(festivo(d))}">festivo</div>` : ""}`, today: d === hoy, items: citas.filter(c => c.inicio.startsWith(d)) }))
     : DESPACHOS.map(d => ({ key: d, label: `<b>${DESP[d]}</b>`, items: citas.filter(c => c.desp === d) }));
   const hours = Array.from({ length: H1 - H0 }, (_, i) => H0 + i), H = (H1 - H0) * PXH;
   const ev = c => { const s = staffById(c.psi), p = patById(c.patientId), vis = canSeeAppt(u, c, p), x = c.estado === "CANCELADA";
-    return `<button data-appt="${c.id}" class="${sel?.id === c.id ? "sel" : ""}" style="border-color:${s.color};background:${s.color}${x ? "14" : "2b"}" title="${esc(`${c.inicio.slice(11)} · ${vis ? nom(p) : "Paciente privado"} · ${s.nombre} · ${DESP[c.desp]} · ${EST[c.estado]}`)}"><b ${x ? 'style="text-decoration:line-through"' : ""}>${c.inicio.slice(11)} ${esc(vis ? `${p.nombre} ${p.apellidos.split(" ")[0]}` : `Paciente ${ini(p)}`)}</b><span>${esc(s.nombre)}${st.vista === "semana" ? ` · ${c.desp === "ONLINE" ? "Online" : c.desp}` : ""} · ${EST[c.estado]}</span></button>`; };
+    return `<button data-appt="${c.id}" class="${sel?.id === c.id ? "sel" : ""}" style="border-color:${s.color};background:${s.color}${x ? "14" : "2b"}" title="${esc(`${c.urgente ? "URGENTE · " : ""}${c.inicio.slice(11)} · ${vis ? nom(p) : "Paciente privado"} · ${s.nombre} · ${DESP[c.desp]} · ${EST[c.estado]}`)}"><b ${x ? 'style="text-decoration:line-through"' : ""}>${c.inicio.slice(11)} ${esc(vis ? `${p.nombre} ${p.apellidos.split(" ")[0]}` : `Paciente ${ini(p)}`)}</b><span>${esc(s.nombre)}${st.vista === "semana" ? ` · ${c.desp === "ONLINE" ? "Online" : c.desp}` : ""} · ${EST[c.estado]}</span></button>`; };
   const grid = `<div class="cal"><div class="cal-g" style="grid-template-columns:52px repeat(${cols.length},minmax(0,1fr))"><div class="cal-h" style="border-left:0"></div>${cols.map(c => `<div class="cal-h ${c.today ? "today" : ""}">${c.label}</div>`).join("")}
     <div class="cal-t" style="height:${H}px">${hours.map(h => `<span style="top:${(h - H0) * PXH}px">${h}:00</span>`).join("")}</div>
-    ${cols.map(col => { const L = lanes(col.items); return `<div class="cal-c" style="height:${H}px">${hours.map(h => `<div class="cal-l" style="top:${(h - H0) * PXH}px"></div>`).join("")}${col.items.map(c => { const { lane, of } = L.get(c.id);
-      return `<div class="ev ${c.estado === "CANCELADA" ? "x" : ""}" style="top:${(t2m(c.inicio.slice(11)) - H0 * 60)}px;height:${c.dur}px;left:${lane / of * 100}%;width:${100 / of}%">${ev(c)}</div>`; }).join("")}</div>`; }).join("")}</div></div>`;
+    ${cols.map(col => { const L = lanes(col.items); return `<div class="cal-c" style="height:${H}px">${hours.map(h => `<div class="cal-l" style="top:${(h - H0) * PXH}px"></div>`).join("")}${urgCol(col.key)}${col.items.map(c => { const { lane, of } = L.get(c.id);
+      return `<div class="ev ${c.estado === "CANCELADA" ? "x" : ""} ${c.urgente ? "urgente" : ""}" style="top:${(t2m(c.inicio.slice(11)) - H0 * 60)}px;height:${c.dur}px;left:${lane / of * 100}%;width:${100 / of}%">${ev(c)}</div>`; }).join("")}</div>`; }).join("")}</div></div>`;
+  function urgCol(key) {
+    if (st.vista !== "semana" || festivo(key)) return "";
+    const bl = (fid ? [fid] : psicologos().map(s => s.id)).flatMap(psi => urgBlocks(psi, key)), g = {};
+    bl.forEach(b => (g[b.inicio] ||= []).push(b));
+    return Object.entries(g).map(([ini, bs]) => { const libre = bs.filter(b => !conflicts({ ...b, desp: "ONLINE" }).psi);
+      if (!libre.length) return "";
+      return `<div class="urg" style="top:${t2m(ini.slice(11)) - H0 * 60}px;height:50px" title="Reservado para urgencias: ${esc(bs.map(b => staffById(b.psi).nombre).join(", "))}">⚡ ${libre.length ? esc(libre.map(b => staffById(b.psi).nombre).join(", ")) : "usado"}</div>`; }).join("");
+  }
+  const urgDia = st.vista === "dia" ? (fid ? [fid] : psicologos().map(s => s.id)).flatMap(psi => urgBlocks(psi, st.fecha)).map(b => `${staffById(b.psi).nombre} ${b.inicio.slice(11)}${conflicts({ ...b, desp: "ONLINE" }).psi ? " (usado)" : ""}`) : [];
+  const esp = (S.espera || []).filter(e => e.estado === "ACTIVA" && espVisible(u, e) && (!fid || !e.psi || e.psi === fid)).sort((a, b) => a.desde.localeCompare(b.desde));
   const titulo = st.vista === "semana" ? `Semana del ${parseYMD(desde).getDate()} de ${MESES[parseYMD(desde).getMonth()]}` : cap(fLarga(st.fecha));
   const pacs = S.patients.filter(p => isDir(u) || careTeam(u, p));
   return `${flashHTML()}<div class="ph"><div><h1>Agenda</h1><p>${titulo}</p></div>
@@ -903,8 +1067,13 @@ function vAgenda() {
       <label class="f">Despacho<select id="ncDesp">${DESPACHOS.map(d => `<option value="${d}">${DESP[d]}</option>`).join("")}</select></label>
       <div class="row" style="grid-column:1/-1"><span id="ncCheck"></span><button class="btn" id="ncBtn" style="margin-left:auto">Crear cita</button></div>
     </form></div></details>
+  ${urgDia.length && !festivo(st.fecha) ? `<p class="small" style="margin:0 0 10px">⚡ <b>Huecos de urgencia hoy en pantalla:</b> ${esc(urgDia.join(" · "))}</p>` : ""}
   <div class="ag ${sel ? "withp" : ""}">${grid}${sel ? vDetalle(sel) : ""}</div>
-  <div class="row muted small" style="margin-top:12px;gap:14px">${psicologos().map(s => `<span class="row" style="gap:5px">${dotc(s.color)}${esc(nom(s))}</span>`).join("")}</div>`;
+  <div class="row muted small" style="margin-top:12px;gap:14px">${psicologos().map(s => `<span class="row" style="gap:5px">${dotc(s.color)}${esc(nom(s))}</span>`).join("")}<span class="row" style="gap:5px"><span class="urg-key"></span>Reservado para urgencias</span></div>
+  <div class="card" id="espera" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Lista de espera <span class="muted" style="font-weight:400">(${esp.length})</span></h2>
+    <p class="muted small" style="margin:2px 0 0">Por orden de llegada. Cuando se cancela o se mueve una cita, te digo quién encaja en el hueco.</p></div>
+    <button class="ex" data-say="Apunta en lista de espera a Elena Soto Prieto, teléfono 699 888 777, los lunes por la tarde" style="width:auto">🎙 «Apunta en lista de espera a …»</button></div>
+    ${esp.length ? `<ul class="list" style="margin-top:10px">${esp.map(e => espFila(e, espHuecos(e, 1)[0], false)).join("")}</ul>` : `<p class="muted">No hay nadie esperando.</p>`}</div>`;
 }
 function vDetalle(a) {
   const u = me(), s = staffById(a.psi), p = patById(a.patientId), vis = canSeeAppt(u, a, p);
@@ -1231,7 +1400,7 @@ async function runCommand(text, intent, fromGesture = true, forceClaude = false)
 function confirmAction() {
   if (!lastRes || lastRes.type !== "confirm" || !lastRes.action) return;
   try { const r = execute(lastRes.action); lastRes = null; save(); speak(r.msg);
-    vpRender(`<div class="alert ok">✓ ${esc(r.msg)}</div>${r.invoice ? `<div class="row"><a class="btn sm sec" href="#factura-${r.invoice}">Ver factura</a><button class="btn sm sec" data-pdf="${r.invoice}">⬇ PDF</button></div>` : ""}`);
+    vpRender(`<div class="alert ok">✓ ${esc(r.msg)}</div>${r.html || ""}${r.invoice ? `<div class="row"><a class="btn sm sec" href="#factura-${r.invoice}">Ver factura</a><button class="btn sm sec" data-pdf="${r.invoice}">⬇ PDF</button></div>` : ""}`);
     if (r.go && view() !== r.go) location.hash = r.go; else render();
   } catch (e) { vpRender(`<div class="alert bad">${esc(e instanceof DomainError ? e.message : "No se pudo completar la acción.")}</div>`); }
 }
@@ -1296,8 +1465,13 @@ document.addEventListener("click", e => {
   if (d.newfor) { setTimeout(() => { const det = $("#ncDet"); if (det) { det.open = true; $("#ncPat").value = d.newfor; } }, 50); return; }
   const act = fn => { try { flash = { msg: fn() }; save(); } catch (x) { flash = { msg: x instanceof DomainError ? x.message : "No se pudo completar la operación.", err: 1 }; } render(); };
   const u = me();
+  if (d.espcita) { const e = S.espera.find(x => x.id === +d.espcita); if (!e) return; let p = espPac(e);
+    if (!p) { const [n0, ...ap] = e.nombre.split(" "); p = { id: S.nextId.pat++, nombre: n0, apellidos: ap.join(" "), dni: null, telefono: e.telefono, email: null, nac: null, dir: null, tutor: e.tutor, tutorTel: e.tutor ? e.telefono : null, terapia: e.terapia || "ADULTOS", psi: +d.psi, compartido: [], consent: false, consentFecha: null, precio: e.terapia === "PAREJAS_FAMILIAS" ? 70 : MENORES.includes(e.terapia) ? 55 : 60, bonoTotal: 0, bonoRest: 0, notasAdmin: "Alta desde la lista de espera.", creado: nowISO() };
+      S.patients.push(p); e.patientId = p.id; save(); }
+    runCommand(`Cita para ${nom(p)} desde la lista de espera`, { type: "crear_cita", paciente: nom(p), psicologo: nom(staffById(+d.psi)), fecha: d.ini.slice(0, 10), hora: d.ini.slice(11), despacho: d.desp }); return; }
+  if (d.espdel) return act(() => { const e = S.espera.find(x => x.id === +d.espdel); e.estado = "RETIRADA"; return `${espNom(e)} quitado/a de la lista de espera.`; });
   if (d.confirmall) return act(() => { const cs = between(d.confirmall, d.confirmall, isDir(u) ? null : u.id).filter(c => c.estado === "PROGRAMADA"); cs.forEach(c => setStatus(c.id, "CONFIRMADA")); return cs.length ? `${sp(cs.length, "cita confirmada", "citas confirmadas")} ${deFecha(d.confirmall)}.` : "Ya estaban todas confirmadas."; });
-  if (d.estado) return act(() => { const a = apptById(+d.id); if (!canSeeAppt(u, a, patById(a.patientId))) throw new DomainError("Sin permiso sobre esta cita."); setStatus(a.id, d.estado); return "Estado de la cita actualizado."; });
+  if (d.estado) return act(() => { const a = apptById(+d.id); if (!canSeeAppt(u, a, patById(a.patientId))) throw new DomainError("Sin permiso sobre esta cita."); setStatus(a.id, d.estado); if (d.estado === "CANCELADA") { const h = huecoLiberado(a.psi, a.inicio, a.dur); if (h) setTimeout(() => vpRender(h), 0); } return "Estado de la cita actualizado."; });
   if (d.pay) return act(() => { const a = apptById(+d.pay); if (!canBill(u, a.psi)) throw new DomainError("Sin permiso para cobrar esta sesión."); const r = markPaid(a.id, $("#payMet").value, $("#payFac").checked); return r.f ? `Pago registrado y factura ${r.f.numero} emitida.` : "Pago registrado."; });
   if (d.facturar) return act(() => { const a = apptById(+d.facturar); if (!canBill(u, a.psi)) throw new DomainError("Sin permiso para facturar esta sesión."); const conIva = document.querySelector(`.fi[data-a="${a.id}"]`).checked; const f = createInvoice(S, a.id, { iva: conIva ? 21 : 0, concepto: document.querySelector(`.fc[data-a="${a.id}"]`).value.trim() || undefined }); return `Factura ${f.numero} emitida${conIva ? " (con IVA 21%)" : " (exenta de IVA)"}.`; });
   if ("factall" in d) { if (!factAll) { factAll = true; render(); setTimeout(() => { if (factAll) { factAll = false; if (view() === "facturacion") render(); } }, 6000); return; }
@@ -1316,7 +1490,7 @@ document.addEventListener("submit", e => {
   if (f.id === "vpForm") { const v = $("#vpInput").value; $("#vpInput").value = ""; if (lastRes?.type === "confirm" && lastRes.action && (!v.trim() || isYes(v) && norm(v).split(" ").length <= 2)) return confirmAction();
     if (lastRes?.type === "confirm" && isNo(v) && norm(v).split(" ").length <= 2) return cancelAction(); runCommand(v); return; }
   if (f.id === "ncForm") return act(() => { const a = createAppt({ patientId: +$("#ncPat").value, psi: +$("#ncPsi").value, inicio: `${$("#ncFecha").value}T${$("#ncHora").value}`, dur: +$("#ncDur").value, desp: $("#ncDesp").value }); agendaState.fecha = a.inicio.slice(0, 10); return `Cita creada para ${patById(a.patientId).nombre} el ${fCorta(a.inicio)} a las ${a.inicio.slice(11)}.`; });
-  if (f.id === "movForm") return act(() => { const a = apptById(+f.dataset.id); if (!canSeeAppt(u, a, patById(a.patientId))) throw new DomainError("Sin permiso sobre esta cita."); const ini = `${$("#mvF").value}T${$("#mvH").value}`; moveAppt(a.id, ini, $("#mvD").value); agendaState.fecha = ini.slice(0, 10); return `Cita de ${patById(a.patientId).nombre} movida a ${fHumana(ini.slice(0, 10))} a las ${ini.slice(11)} (${DESP[$("#mvD").value]}).`; });
+  if (f.id === "movForm") return act(() => { const a = apptById(+f.dataset.id); if (!canSeeAppt(u, a, patById(a.patientId))) throw new DomainError("Sin permiso sobre esta cita."); const ini = `${$("#mvF").value}T${$("#mvH").value}`, old = a.inicio; moveAppt(a.id, ini, $("#mvD").value); { const h = huecoLiberado(a.psi, old, a.dur); if (h) setTimeout(() => vpRender(h), 0); } agendaState.fecha = ini.slice(0, 10); return `Cita de ${patById(a.patientId).nombre} movida a ${fHumana(ini.slice(0, 10))} a las ${ini.slice(11)} (${DESP[$("#mvD").value]}).`; });
   if (f.id === "noteForm") return act(() => { const p = patById(+f.dataset.pid); if (!canClinical(u, p)) throw new DomainError("Las notas clínicas solo las puede escribir el psicólogo asignado."); addNote(p.id, u.id, $("#noteTxt").value); return "Nota clínica guardada."; });
   if (f.id === "npForm") return act(() => { const n = $("#npN").value.trim(), a = $("#npA").value.trim(), ter = $("#npTer").value, tut = $("#npTut").value.trim();
     if (!n || !a) throw new DomainError("Nombre y apellidos son obligatorios."); if (MENORES.includes(ter) && !tut) throw new DomainError("Para menores es obligatorio indicar el tutor legal.");

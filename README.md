@@ -39,6 +39,20 @@ En la pestaña **Ayuda** tienes todas las frases de ejemplo: haz clic en cualqui
 | Facturar todo lo cobrado *(Dirección)* | «Factura todas las cobradas» (tarjeta con número de facturas, importe y numeración) |
 | Descargas *(Dirección)* | «Descarga la liquidación del mes pasado» · «Exporta las facturas de este mes a Excel» · «Descarga la factura de Carlos» |
 | No sé qué decir | «¿Qué puedo decir?» |
+| Lista de espera | «Apunta en lista de espera a Elena Soto Prieto, teléfono 699 888 777, los lunes por la tarde» · «Apunta a Laura en lista de espera por las mañanas» · «¿Quién hay en lista de espera?» · «Quita a Jorge Prieto de la lista de espera» |
+| Urgencias | «Laura necesita una cita urgente» · «¿Qué huecos de urgencia quedan?» |
+
+## Lista de espera y huecos de urgencia
+
+- **Huecos de urgencia.** Cada psicóloga tiene **dos huecos a la semana reservados** para urgencias o pacientes que necesitan atención rápida (en total, dos cada día laborable). Se ven **rayados** en la agenda y en la ficha de cada una en «Equipo».
+  - Las citas normales y la lista de espera **no los ocupan**. Si alguien intenta usarlos, la tarjeta avisa.
+  - «Cita urgente para X» busca primero el hueco de urgencia de su psicóloga. Si el primero está a más de 48 h, propone el de otra psicóloga con esa especialidad.
+  - La tarjeta recuerda el **112** y el **024** (línea de atención a la conducta suicida).
+  - Los días y horas de estos huecos se ajustan con el centro.
+- **Lista de espera.** Se puede apuntar a pacientes del centro (por ejemplo, para cambiar de horario) o a personas nuevas aún sin ficha. Para cada una se guarda la psicóloga preferida (o cualquiera con esa especialidad), los días y si prefiere mañana o tarde.
+  - **Cuando se cancela o se mueve una cita**, la aplicación dice al momento quién de la lista encaja en el hueco que queda libre, por orden de llegada. Al lado aparecen un botón para **ofrecérselo por WhatsApp** (mensaje ya escrito) y otro para **darle la cita** (si es nueva, se le abre la ficha automáticamente).
+  - Al darle cita, sale sola de la lista.
+- Los **festivos** aparecen marcados en la agenda.
 
 Si una cita cae en **festivo de León** (nacional, autonómico o local) avisa antes de confirmar.
 Si hay **choque de horario** (despacho ocupado o la psicóloga ya tiene cita) no deja confirmar y ofrece, con un clic, otros despachos u horas libres.
