@@ -184,3 +184,7 @@ body.locked>header,body.locked>main,body.locked>.foot,body.locked #mic,body.lock
 .tel-b.c{align-self:flex-end;background:color-mix(in srgb,var(--pri) 18%,var(--card))}
 #telIn{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:inherit}
 .tel-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:18px;align-items:start}@media(max-width:900px){.tel-grid{grid-template-columns:1fr}}
+
+#telMic{width:auto;height:auto;flex:none;margin:0}
+body[data-v="telefono"] #mic{display:none}
+@media(max-width:700px){.top{position:static}.tel-b{max-width:92%;font-size:16px}.tel-log{max-height:none}}

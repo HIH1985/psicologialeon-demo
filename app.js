@@ -1004,6 +1004,7 @@ const dotc = c => `<span class="dot" style="background:${esc(c)}"></span>`;
 
 function render() {
   const v = view(), u = me();
+  document.body.dataset.v = v;
   const navF = document.querySelector('#nav a[data-v="facturacion"]'); if (navF) navF.hidden = sinFact(u);
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", v === a.dataset.v || (a.dataset.v === "pacientes" && v.startsWith("paciente-"))));
   $("#userSel").innerHTML = S.staff.filter(s => !AUTH || s.id === u.id).map(s => `<option value="${s.id}" ${s.id === u.id ? "selected" : ""}>${esc(s.etiqueta)}${s.rol === "psicologo" ? " · Psicólogo/a" : ""}</option>`).join("");
