@@ -45,7 +45,7 @@ En la pestaña **Ayuda** tienes todas las frases de ejemplo: haz clic en cualqui
 
 ## Asistente telefónico (simulación)
 
-En la pestaña **Teléfono** se puede «llamar al centro» y hablar con **Lucía**, la asistente virtual (voz femenina en español; la voz exacta depende del navegador y del ordenador). Es una **simulación dentro de la demo**: todavía no hay un número de teléfono real conectado.
+En la pestaña **Teléfono** se puede «llamar al centro» y hablar con el asistente virtual: por defecto usa la voz **«Google español»** (masculina) y se presenta como **Lucas**; si se elige una voz femenina en el selector, se presenta como **Lucía**. La voz exacta depende del navegador y del ordenador. Es una **simulación dentro de la demo**: todavía no hay un número de teléfono real conectado.
 - Se presenta como asistente automática y recuerda desde el principio el **112** y el **024**.
 - Reconoce si quien llama es paciente del centro.
 - Ofrece y **reserva huecos de urgencia**, **anula citas**, recoge **peticiones de primera cita** y **mensajes**.
