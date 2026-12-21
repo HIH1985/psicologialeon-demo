@@ -245,6 +245,10 @@ const canClinical = careTeam;
 const canAdmin = (u, p) => isDir(u) || careTeam(u, p);
 const canSeeAppt = (u, a, p) => isDir(u) || a.psi === u.id || (p ? careTeam(u, p) : false);
 const canBill = (u, psi) => isDir(u) || u.id === psi;
+// Facturación de todo el centro: solo quien tiene "direccion" (Ana María). Si nadie lo tiene (demo genérica), Dirección/Administración.
+const verFact = u => !!u.direccion || (u.rol === "direccion" && !S.staff.some(s => s.direccion));
+const sinFact = u => u.rol === "direccion" && !verFact(u); // p. ej. Secretaría: cobra y entrega facturas, pero no ve los números del centro
+const fScope = u => verFact(u) ? null : u.id;
 
 // ---------------------------------------------------------------- búsqueda de nombres
 const hasWord = (h, w) => new RegExp(`(^|\\s)${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`).test(h);
@@ -547,9 +551,10 @@ function resolve(it, engine, heard) {
   if (it.type === "consultar_facturacion") {
     const mes = it.mes && /^\d{4}-\d{2}$/.test(it.mes) ? it.mes : monthOf(today()); const psi = findPsi(it.psicologo);
     let filas = breakdown(mes);
-    if (!isDir(u)) filas = filas.filter(f => f.s.id === u.id); else if (psi) filas = filas.filter(f => f.s.id === psi.id);
+    if (sinFact(u)) return err(engine, heard, "La facturación del centro solo la puede consultar Dirección (Ana María).");
+    if (!verFact(u)) filas = filas.filter(f => f.s.id === u.id); else if (psi) filas = filas.filter(f => f.s.id === psi.id);
     return { type: "answer", engine, heard, title: `Facturación · ${fMes(mes)}`,
-      text: `${cap(fMes(mes))}: ${filas.reduce((t, f) => t + f.realizadas, 0)} sesiones realizadas por ${eur(filas.reduce((t, f) => t + f.prod, 0))}, cobrado ${eur(filas.reduce((t, f) => t + f.cobr, 0))} y ${sp(filas.reduce((t, f) => t + f.nf, 0), "factura emitida", "facturas emitidas")} por ${eur(filas.reduce((t, f) => t + f.fact, 0))}${isDir(u) ? "" : " (solo tus datos)"}.`,
+      text: `${cap(fMes(mes))}: ${filas.reduce((t, f) => t + f.realizadas, 0)} sesiones realizadas por ${eur(filas.reduce((t, f) => t + f.prod, 0))}, cobrado ${eur(filas.reduce((t, f) => t + f.cobr, 0))} y ${sp(filas.reduce((t, f) => t + f.nf, 0), "factura emitida", "facturas emitidas")} por ${eur(filas.reduce((t, f) => t + f.fact, 0))}${verFact(u) ? "" : " (solo tus datos)"}.`,
       items: filas.map(f => ({ label: nom(f.s), value: `${f.realizadas} sesiones · ${eur(f.prod)} · cobrado ${eur(f.cobr)} · ${sp(f.nf, "factura", "facturas")}`, color: f.s.color })) };
   }
   return err(engine, heard, "No he entendido la orden.");
@@ -560,7 +565,7 @@ function execute(action) {
   if (action.kind === "crear_cita") { const a = createAppt(d); const p = patById(a.patientId); agendaState.fecha = a.inicio.slice(0, 10); return { msg: `Cita creada: ${p.nombre} con ${staffById(a.psi).nombre}, ${fHumana(a.inicio.slice(0, 10))} a las ${a.inicio.slice(11)} (${DESP[a.desp]}).`, go: "agenda" }; }
   if (action.kind === "mover") { const a = apptById(d.apptId), p = a && patById(a.patientId); if (!a || !canSeeAppt(u, a, p)) throw new DomainError("Sin permiso sobre esta cita."); moveAppt(a.id, d.inicio, d.desp); agendaState.fecha = d.inicio.slice(0, 10); agendaState.sel = a.id; return { msg: `Cita de ${p.nombre} movida a ${fHumana(d.inicio.slice(0, 10))} a las ${d.inicio.slice(11)} (${DESP[d.desp]}).`, go: "agenda" }; }
   if (action.kind === "nota") { const p = patById(d.patientId); if (!p || !canClinical(u, p)) throw new DomainError("Sin permiso para escribir notas clínicas de este paciente."); addNote(p.id, u.id, d.texto); return { msg: `Nota guardada en la historia de ${p.nombre}.`, go: `paciente-${p.id}` }; }
-  if (action.kind === "pago") { const a = apptById(d.apptId); if (!a || !canBill(u, a.psi)) throw new DomainError("Sin permiso para registrar este pago."); const r = markPaid(a.id, d.metodo, d.factura); return { msg: `Pago registrado (${MET[d.metodo]})${r.f ? ` y factura ${r.f.numero} emitida` : ""}.`, invoice: r.f?.id, go: "facturacion" }; }
+  if (action.kind === "pago") { const a = apptById(d.apptId); if (!a || !canBill(u, a.psi)) throw new DomainError("Sin permiso para registrar este pago."); const r = markPaid(a.id, d.metodo, d.factura); return { msg: `Pago registrado (${MET[d.metodo]})${r.f ? ` y factura ${r.f.numero} emitida` : ""}.`, invoice: r.f?.id, go: sinFact(u) ? null : "facturacion" }; }
   if (action.kind === "estado") { const a = apptById(d.apptId), p = a && patById(a.patientId); if (!a || !canSeeAppt(u, a, p)) throw new DomainError("Sin permiso sobre esta cita."); setStatus(a.id, d.estado); return { msg: `Cita de ${p.nombre} marcada como ${EST[d.estado].toLowerCase()}.`, go: "agenda" }; }
   throw new DomainError("Acción desconocida.");
 }
@@ -591,6 +596,7 @@ const dotc = c => `<span class="dot" style="background:${esc(c)}"></span>`;
 
 function render() {
   const v = view(), u = me();
+  const navF = document.querySelector('#nav a[data-v="facturacion"]'); if (navF) navF.hidden = sinFact(u);
   document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", v === a.dataset.v || (a.dataset.v === "pacientes" && v.startsWith("paciente-"))));
   $("#userSel").innerHTML = S.staff.filter(s => !AUTH || s.id === u.id).map(s => `<option value="${s.id}" ${s.id === u.id ? "selected" : ""}>${esc(s.etiqueta)}${s.rol === "psicologo" ? " · Psicólogo/a" : ""}</option>`).join("");
   $("#whoDot").style.background = u.color;
@@ -611,19 +617,20 @@ function vInicio() {
   const u = me(), dir = isDir(u), hoy = today(), scope = dir ? null : u.id, ahora = nowISO();
   const citasHoy = between(hoy, hoy, scope).filter(c => c.estado !== "CANCELADA");
   const lun = startOfWeek(hoy), sem = between(lun, addDays(lun, 6), scope).filter(c => c.estado !== "CANCELADA");
-  const liq = breakdown(monthOf(hoy)).filter(l => dir || l.s.id === u.id);
+  const fdir = verFact(u), liq = breakdown(monthOf(hoy)).filter(l => fdir || l.s.id === u.id);
   const prod = liq.reduce((t, l) => t + l.prod, 0), pend = liq.reduce((t, l) => t + l.pend, 0);
   const mis = S.patients.filter(p => dir || careTeam(u, p));
-  const sinC = mis.filter(p => !p.consent), bonos = mis.filter(p => p.bonoTotal > 0 && p.bonoRest <= 1), sinF = unbilled(scope).filter(a => a.pagado);
+  const sinC = mis.filter(p => !p.consent), bonos = mis.filter(p => p.bonoTotal > 0 && p.bonoRest <= 1), sinF = sinFact(u) ? [] : unbilled(fScope(u)).filter(a => a.pagado);
   const prox = citasHoy.find(c => c.inicio >= ahora), h = new Date().getHours();
   const equipoHoy = between(hoy, hoy).filter(c => c.estado !== "CANCELADA");
   const stat = (l, n, hint, col) => `<div class="card stat"><div class="l">${l}</div><div class="n tab" ${col ? `style="color:${col}"` : ""}>${n}</div>${hint ? `<div class="muted small">${hint}</div>` : ""}</div>`;
-  return `${flashHTML()}<div class="ph"><div><h1>${h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches"}, ${u.rol === "direccion" ? "equipo de Dirección" : esc(u.nombre)}</h1><p>${cap(fLarga(hoy))}</p></div></div>
+  return `${flashHTML()}<div class="ph"><div><h1>${h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches"}, ${u.rol === "direccion" ? (sinFact(u) ? esc(u.nombre) : "equipo de Dirección") : esc(u.nombre)}</h1><p>${cap(fLarga(hoy))}</p></div></div>
   <div class="grid g4">
     ${stat(dir ? "Citas hoy en el centro" : "Tus citas hoy", citasHoy.length, prox ? `Próxima a las ${prox.inicio.slice(11)}` : "Sin más citas hoy")}
     ${stat("Citas esta semana", sem.length, `${sem.filter(c => c.estado === "REALIZADA").length} realizadas`)}
-    ${stat(`Producción · ${fMes(monthOf(hoy))}`, eur(prod), "Sesiones realizadas", "var(--pri)")}
-    ${stat("Pendiente de cobro", eur(pend), "Sesiones realizadas sin pagar", pend > 0 ? "#b8704f" : "")}
+    ${sinFact(u) ? `${stat("Por confirmar", sem.filter(c => c.estado === "PROGRAMADA" && c.inicio >= ahora).length, "Citas de esta semana sin confirmar", "var(--pri)")}
+    ${stat("Sin cobrar", S.appts.filter(a => a.estado === "REALIZADA" && !a.pagado).length, "Sesiones realizadas sin pagar")}` : `${stat(`Producción · ${fMes(monthOf(hoy))}`, eur(prod), "Sesiones realizadas", "var(--pri)")}
+    ${stat("Pendiente de cobro", eur(pend), "Sesiones realizadas sin pagar", pend > 0 ? "#b8704f" : "")}`}
   </div>
   <div class="grid g3" style="margin-top:18px">
     <div class="card"><div class="row" style="justify-content:space-between"><div><h2>Agenda de hoy</h2><p class="muted small" style="margin:2px 0 8px">${dir ? "Todos los profesionales" : "Tus citas"}</p></div><a href="#agenda" class="small" style="color:var(--pri)">Ver agenda →</a></div>
@@ -663,7 +670,8 @@ function vAyuda() {
   const say = t => `<button class="ex" data-say="${esc(t)}" style="display:inline-block;width:auto;margin:3px 0">«${esc(t)}»</button>`;
   return `<div class="help"><div class="ph"><div><h1>Cómo funciona</h1><p>Guía rápida de la aplicación del centro</p></div></div>
   <div class="card"><h2 style="margin-top:0">1 · Quién eres</h2><p>Arriba a la derecha eliges con qué usuario entras. Cada uno ve lo suyo:</p><ul>
-    <li><b>Dirección / Administración</b>: ve la agenda de todos, los datos administrativos de los pacientes, los cobros y la facturación de todo el centro. <b>No ve las notas clínicas.</b></li>
+    ${S.staff.some(s => s.direccion) ? `<li><b>${esc(nom(S.staff.find(s => s.direccion)))} (Dirección)</b>: es la única que ve la <b>facturación de todo el centro</b>, la liquidación por psicóloga y la conciliación con el banco. Como psicóloga, sus notas clínicas son solo de sus pacientes.</li>
+    <li><b>Secretaría</b>: lleva la agenda de todas, los datos administrativos de los pacientes y los cobros (y entrega la factura de cada cobro). <b>No ve la facturación del centro ni las notas clínicas.</b></li>` : `<li><b>Dirección / Administración</b>: ve la agenda de todos, los datos administrativos de los pacientes, los cobros y la facturación de todo el centro. <b>No ve las notas clínicas.</b></li>`}
     <li><b>Cada psicólogo/a</b>: ve sus pacientes (y los que le han compartido), escribe sus notas clínicas privadas y consulta su propia facturación. De los pacientes de otros compañeros solo ve el hueco ocupado en la agenda, sin nombre.</li></ul></div>
   <div class="card" style="margin-top:14px"><h2 style="margin-top:0">2 · Hablar con la aplicación</h2>
     <p>Pulsa el micrófono (abajo a la derecha) o <b>Ctrl+M</b>, habla con naturalidad y calla un segundo. Funciona en <b>Chrome y Edge</b>; en otros navegadores puedes escribir la orden en el mismo panel.</p>
@@ -842,7 +850,8 @@ function vPaciente(id) {
 
 // ---- Facturación
 function vFact() {
-  const u = me(), dir = isDir(u), mes = factState.mes, scope = dir ? null : u.id;
+  const u = me(), dir = verFact(u), mes = factState.mes, scope = dir ? null : u.id;
+  if (sinFact(u)) return `<div class="card" style="max-width:560px;margin:40px auto;text-align:center"><h1>🔒 Facturación</h1><p class="muted">La facturación de todo el centro solo la ve Dirección (${esc(nom(S.staff.find(s => s.direccion) || {}) || "Dirección")}).</p><p class="muted">Desde Secretaría puedes cobrar sesiones y entregar la factura al paciente desde la <a href="#agenda" style="color:var(--pri)">agenda</a> o por voz.</p></div>`;
   const liq = breakdown(mes).filter(l => dir || l.s.id === u.id), facts = invoicesOfMonth(mes, scope), pend = unbilled(scope);
   const tot = liq.reduce((t, l) => ({ r: t.r + l.realizadas, p: t.p + l.prod, c: t.c + l.cobr, f: t.f + l.fact }), { r: 0, p: 0, c: 0, f: 0 });
   const max = Math.max(1, ...liq.map(l => l.prod));
@@ -950,7 +959,7 @@ async function download(filename, data) {
   try { await downloads.save({ filename, data }); } catch (e) { if (e?.code !== "declined") { flash = { msg: "No se pudo descargar el archivo.", err: 1 }; render(); } }
 }
 function csv(tipo) {
-  const u = me(), scope = isDir(u) ? null : u.id, mes = factState.mes, num = n => n.toFixed(2).replace(".", ","), q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const u = me(); if (sinFact(u)) return; const scope = fScope(u), mes = factState.mes, num = n => n.toFixed(2).replace(".", ","), q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
   const rows = tipo === "liquidacion"
     ? ["Psicólogo;Sesiones realizadas;No asistió;Producción (€);Cobrado (€);Pendiente (€);Facturas;Facturado (€)", ...breakdown(mes).filter(f => !scope || f.s.id === scope).map(f => [q(nom(f.s)), f.realizadas, f.noAsistio, num(f.prod), num(f.cobr), num(f.pend), f.nf, num(f.fact)].join(";"))]
     : ["Número;Fecha;Cliente;NIF;Paciente;Psicólogo;Concepto;Base (€);IVA %;Cuota IVA (€);Total (€);Exenta;Método de pago;Pagada", ...invoicesOfMonth(mes, scope).map(f => [f.numero, fCorta(f.fecha), q(f.cliente), q(f.nif), q(nom(patById(f.patientId))), q(nom(staffById(f.psi))), q(f.concepto), num(f.base), num(f.iva), num(f.ivaImp), num(f.total), f.exenta ? "Sí (art. 20.Uno.3º LIVA)" : "No", MET[f.metodo] || "", f.pagada ? "Sí" : "No"].join(";"))];
@@ -1136,7 +1145,7 @@ document.addEventListener("click", e => {
   if (d.pay) return act(() => { const a = apptById(+d.pay); if (!canBill(u, a.psi)) throw new DomainError("Sin permiso para cobrar esta sesión."); const r = markPaid(a.id, $("#payMet").value, $("#payFac").checked); return r.f ? `Pago registrado y factura ${r.f.numero} emitida.` : "Pago registrado."; });
   if (d.facturar) return act(() => { const a = apptById(+d.facturar); if (!canBill(u, a.psi)) throw new DomainError("Sin permiso para facturar esta sesión."); const conIva = document.querySelector(`.fi[data-a="${a.id}"]`).checked; const f = createInvoice(S, a.id, { iva: conIva ? 21 : 0, concepto: document.querySelector(`.fc[data-a="${a.id}"]`).value.trim() || undefined }); return `Factura ${f.numero} emitida${conIva ? " (con IVA 21%)" : " (exenta de IVA)"}.`; });
   if ("factall" in d) { if (!factAll) { factAll = true; render(); setTimeout(() => { if (factAll) { factAll = false; if (view() === "facturacion") render(); } }, 6000); return; }
-    factAll = false; return act(() => { const scope = isDir(u) ? null : u.id; const lista = unbilled(scope).filter(a => a.pagado).sort((a, b) => a.inicio.localeCompare(b.inicio)); const fs = lista.map(a => createInvoice(S, a.id)); return fs.length ? `${fs.length} facturas emitidas (${fs[0].numero} a ${fs[fs.length - 1].numero}).` : "No había sesiones cobradas sin factura."; }); }
+    factAll = false; return act(() => { if (sinFact(u)) throw new DomainError("Solo Dirección puede facturar en bloque."); const scope = fScope(u); const lista = unbilled(scope).filter(a => a.pagado).sort((a, b) => a.inicio.localeCompare(b.inicio)); const fs = lista.map(a => createInvoice(S, a.id)); return fs.length ? `${fs.length} facturas emitidas (${fs[0].numero} a ${fs[fs.length - 1].numero}).` : "No había sesiones cobradas sin factura."; }); }
   if ("bankdemo" in d) { bank.movs = sampleMovs(); bank.fichero = "Extracto de ejemplo"; render(); return; }
   if (d.bankok) return act(() => { const m = bank.movs.find(x => x.id === +d.bankok); const r = conciliar(m); if (!r) throw new DomainError("Ese movimiento ya no tiene sesión pendiente."); return `Cobro conciliado: ${m.nota}.`; });
   if ("bankall" in d) return act(() => { const ms = bank.movs.filter(m => m.match && m.estado !== "ok"); let n = 0; for (const m of ms) { m.match = matchMov(m); if (m.match && conciliar(m)) n++; } return `${n} cobros conciliados y facturados.`; });

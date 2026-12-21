@@ -49,8 +49,8 @@ Prueba con «Cargar movimientos de ejemplo».
 
 ## Privacidad entre perfiles
 
-- **Secretaría / Dirección**: agenda de todo el centro, datos administrativos, cobros y facturación. **No ve las notas clínicas.**
-- **Ana María (directora)**: como Dirección ve agenda, cobros y facturación de todo el centro, pero las notas clínicas solo de sus pacientes.
+- **Ana María (directora)**: es la **única que ve la facturación de todo el centro** (liquidación por psicóloga, todas las facturas, CSV y conciliación con el banco). Las notas clínicas, solo las de sus pacientes.
+- **Secretaría**: agenda de todo el centro, datos administrativos y cobros (al cobrar puede emitir y entregar la factura de esa sesión). **No ve la facturación del centro ni las notas clínicas.**
 - **Cada psicóloga**: sus pacientes y los compartidos con ella, sus notas clínicas privadas y su propia facturación.
   De las citas de compañeras solo ve el hueco ocupado, sin nombre.
 - Los pacientes se pueden **derivar o compartir** desde su ficha.
